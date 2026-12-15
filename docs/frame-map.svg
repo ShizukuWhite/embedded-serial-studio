@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="219" viewBox="0 0 1200 219">
+<title>Little-endian 12-byte sensor frame</title>
+<rect width="1200" height="219" rx="16" fill="#121a2c"/>
+<g font-family="Consolas,monospace" text-anchor="middle">
+  <g transform="translate(48 0)" fill="#a4b9e4">
+    <rect y="78" width="178" height="56" rx="6" fill-opacity=".12" stroke="#a4b9e4" stroke-opacity=".55"/>
+    <text x="89" y="42" font-size="17" font-weight="bold">SYNC</text>
+    <text x="89" y="165" font-size="19">2 B</text>
+    <text x="43" y="116" font-size="27" font-weight="bold">AA</text><text x="43" y="69" font-size="15" fill="#a3b3cb">+0</text>
+    <text x="135" y="116" font-size="27" font-weight="bold">55</text><text x="135" y="69" font-size="15" fill="#a3b3cb">+1</text>
+  </g>
+  <g transform="translate(232 0)" fill="#c6a0f6">
+    <rect y="78" width="86" height="56" rx="6" fill-opacity=".12" stroke="#c6a0f6" stroke-opacity=".55"/>
+    <text x="43" y="42" font-size="17" font-weight="bold">LEN</text>
+    <text x="43" y="165" font-size="19">7 B</text>
+    <text x="43" y="116" font-size="27" font-weight="bold">07</text><text x="43" y="69" font-size="15" fill="#a3b3cb">+2</text>
+  </g>
+  <g transform="translate(324 0)" fill="#f5cc8c">
+    <rect y="78" width="86" height="56" rx="6" fill-opacity=".12" stroke="#f5cc8c" stroke-opacity=".55"/>
+    <text x="43" y="42" font-size="17" font-weight="bold">MODE</text>
+    <text x="43" y="165" font-size="19">Run</text>
+    <text x="43" y="116" font-size="27" font-weight="bold">01</text><text x="43" y="69" font-size="15" fill="#a3b3cb">+3</text>
+  </g>
+  <g transform="translate(416 0)" fill="#8bd5ca">
+    <rect y="78" width="178" height="56" rx="6" fill-opacity=".12" stroke="#8bd5ca" stroke-opacity=".55"/>
+    <text x="89" y="42" font-size="17" font-weight="bold">ADC_CH1</text>
+    <text x="89" y="165" font-size="19">1904</text>
+    <text x="43" y="116" font-size="27" font-weight="bold">70</text><text x="43" y="69" font-size="15" fill="#a3b3cb">+4</text>
+    <text x="135" y="116" font-size="27" font-weight="bold">07</text><text x="135" y="69" font-size="15" fill="#a3b3cb">+5</text>
+  </g>
+  <g transform="translate(600 0)" fill="#8bd5ca">
+    <rect y="78" width="178" height="56" rx="6" fill-opacity=".12" stroke="#8bd5ca" stroke-opacity=".55"/>
+    <text x="89" y="42" font-size="17" font-weight="bold">ADC_CH2</text>
+    <text x="89" y="165" font-size="19">2965</text>
+    <text x="43" y="116" font-size="27" font-weight="bold">95</text><text x="43" y="69" font-size="15" fill="#a3b3cb">+6</text>
+    <text x="135" y="116" font-size="27" font-weight="bold">0B</text><text x="135" y="69" font-size="15" fill="#a3b3cb">+7</text>
+  </g>
+  <g transform="translate(784 0)" fill="#f5a3b5">
+    <rect y="78" width="178" height="56" rx="6" fill-opacity=".12" stroke="#f5a3b5" stroke-opacity=".55"/>
+    <text x="89" y="42" font-size="17" font-weight="bold">TEMP</text>
+    <text x="89" y="165" font-size="19">26.1 °C</text>
+    <text x="43" y="116" font-size="27" font-weight="bold">05</text><text x="43" y="69" font-size="15" fill="#a3b3cb">+8</text>
+    <text x="135" y="116" font-size="27" font-weight="bold">01</text><text x="135" y="69" font-size="15" fill="#a3b3cb">+9</text>
+  </g>
+  <g transform="translate(968 0)" fill="#9dbaff">
+    <rect y="78" width="178" height="56" rx="6" fill-opacity=".12" stroke="#9dbaff" stroke-opacity=".55"/>
+    <text x="89" y="42" font-size="17" font-weight="bold">CRC16</text>
+    <text x="89" y="165" font-size="19">0xBEE4</text>
+    <text x="43" y="116" font-size="27" font-weight="bold">E4</text><text x="43" y="69" font-size="15" fill="#a3b3cb">+10</text>
+    <text x="135" y="116" font-size="27" font-weight="bold">BE</text><text x="135" y="69" font-size="15" fill="#a3b3cb">+11</text>
+  </g>
+
+<path d="M327 181v7h639v-7" stroke="#8097bf" fill="none"/>
+<text x="646" y="207" fill="#abbfde" font-size="14" letter-spacing="2">PAYLOAD · 7 BYTES</text>
+</g></svg>
