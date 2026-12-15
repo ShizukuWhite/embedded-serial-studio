@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+build/
+dist/
+*.spec
+*.log
+
+!EmbeddedSerialStudio.spec
+.embedded_serial_studio/
+.test_tmp/
+logs/
+*.jsonl
+*.zip
+settings*.json
