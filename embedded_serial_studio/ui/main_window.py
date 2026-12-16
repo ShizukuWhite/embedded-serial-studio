@@ -33,6 +33,7 @@ from .terminal_emulator_widget import TerminalEmulatorWidget
 from .terminal_widget import TerminalWidget
 from embedded_serial_studio.response.framing import Framer
 from .frame_inspector import FrameInspector
+from .replay import Replay
 from . import log_options
 from .receive_batcher import ReceiveBatcher
 
@@ -81,6 +82,8 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(self.protocol_designer, "Protocol")
         self.inspector = FrameInspector(self.translator)
         self.tabs.addTab(self.inspector, "Frames")
+        self.replay = Replay(self.translator)
+        self.tabs.addTab(self.replay,"Replay")
         self.setCentralWidget(self.tabs)
         self.connection_tabs = QTabWidget()
         self.connection_tabs.setTabsClosable(True)
@@ -882,6 +885,7 @@ class MainWindow(QMainWindow):
         try:
             self.oscilloscope.set_binary_config(config)
             self.inspector.configure(config)
+            self.replay.configure(config)
             self._system(f"Binary protocol applied: {config.payload_size} payload bytes.")
         except ValueError as exc:
             self._error(f"Binary protocol error: {exc}")
@@ -1061,10 +1065,11 @@ class MainWindow(QMainWindow):
         self.terminal.clear_button.setToolTip(self.translator.text(
             "Clear visible monitor content and queued monitor display data; saved file logs are preserved."
         ))
-        for index, key in enumerate(("Monitor", "Terminal", "Multi Send", "Auto Response", "Data Plot", "Protocol", "Frames")):
+        for index, key in enumerate(("Monitor", "Terminal", "Multi Send", "Auto Response", "Data Plot", "Protocol", "Frames", "Replay")):
             self.tabs.setTabText(index, self.translator.text(key))
         self.oscilloscope.retranslate()
         self.inspector.refresh()
+        self.replay.translate()
         for index, slot in enumerate(self._active_listener_slots()):
             self.connection_tabs.setTabText(index, self._port_title(slot))
             panel = self._panel_for(slot)
@@ -1256,6 +1261,7 @@ class MainWindow(QMainWindow):
         self.protocol_designer.set_config(settings.binary_protocol)
         self.oscilloscope.set_binary_config(settings.binary_protocol)
         self.inspector.configure(settings.binary_protocol)
+        self.replay.configure(settings.binary_protocol)
         parser_index = self.oscilloscope.parser_combo.findData(settings.plot_parser)
         if parser_index >= 0: self.oscilloscope.parser_combo.setCurrentIndex(parser_index)
         self.oscilloscope.sample_rate.setValue(settings.plot_sample_rate)
@@ -1284,6 +1290,8 @@ class MainWindow(QMainWindow):
             settings.ui_layout_version = 1
 
     def closeEvent(self, event: QCloseEvent) -> None:
+        if hasattr(self,"replay"):
+            self.replay.rewind()
         if hasattr(self,"_delays"):
             self._cancel_responses()
         try: self.config_manager.save(self._collect_settings())
