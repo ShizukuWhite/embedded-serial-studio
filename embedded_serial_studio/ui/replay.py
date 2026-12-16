@@ -48,6 +48,8 @@ class Replay(QWidget):
         self.plot = OscilloscopeWidget()
         self.frames = FrameInspector(translator)
         self.frames.live.hide()
+        self.frames.edit_protocol.hide()
+        self.frames.guide.setText("Replay decodes RX on the selected port using the layout applied in Protocol.")
         self.frames.entry.hide()
         for b in self.frames.findChildren(QPushButton):
             if b.text() in ('Example','Decode HEX'):

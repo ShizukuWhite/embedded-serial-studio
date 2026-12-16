@@ -94,6 +94,12 @@ class FrameInspector(QWidget):
                 else:
                     bar.addWidget(item)
             layout.addLayout(bar)
+        self.guide = QLabel("Frames follow the binary layout applied in Protocol. Use Validate & Apply after edits. Live RX shares the Data Plot port. Try Example or paste HEX offline.")
+        self.guide.setWordWrap(True)
+        self.guide.setStyleSheet("color:#b7d4ff; background:#212b40; padding:8px; border-radius:6px")
+        self.edit_protocol = QPushButton("Edit protocol")
+        self.edit_protocol.setMaximumWidth(145)
+        row(self.guide, self.edit_protocol)
         row(self.title,None,self.live,self.follow,self.diff,clear)
         row(self.entry,self.sample,parse)
         layout.addWidget(self.summary)
@@ -241,7 +247,9 @@ class FrameInspector(QWidget):
         self.title.setText((self.source_name or self.trx("No RX source")) if self.live.isChecked() else self.trx("Offline HEX"))
         c=self.config
         tr=self.trx
-        stats=f'{c.header_bytes.hex(" ").upper()} · {c.endian} · {c.checksum}    '
+        stats = tr("Header {header}  ·  {order}  ·  Length {length}  ·  {count} fields ({size} B)  ·  Checksum {check}",
+                   header=c.header_bytes.hex(" ").upper(), order=tr(c.endian), length=tr(c.length_type),
+                   count=len(c.fields), size=c.payload_size, check=tr(c.checksum)) + "\n"
         stats+=tr('Frames {n}   Errors {e}   Discarded {d} B   Skipped {s} B',
                   n=self.total,e=self.errors,d=self.parser.discarded_bytes,s=self.skipped)
         if not self.rows:

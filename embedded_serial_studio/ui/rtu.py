@@ -3,7 +3,7 @@ from time import monotonic
 import struct
 import re
 from PySide6.QtCore import QTimer
-from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QLabel,QLineEdit,QSpinBox,
+from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,QLineEdit,QSpinBox,
     QPushButton,QComboBox,QMessageBox,QTableWidget,QTableWidgetItem,QHeaderView,QAbstractItemView)
 from embedded_serial_studio.protocol.modbus import Matcher,request,decode,seal
 
@@ -35,11 +35,23 @@ class Rtu(QWidget):
             b.setRange(lo,hi)
             b.setValue(value)
             return b
-        self.target=QLabel()
+        guide = QLabel("Select a port and function, then enter the zero-based address from the device manual. TX includes CRC. Try Simulate read without a device.")
+        guide.setWordWrap(True)
+        guide.setStyleSheet("color:#a7caff; background:#212b40; padding:9px; border-radius:6px")
+        layout.addWidget(guide)
+        self.target=QComboBox()
+        self.target.setMinimumWidth(175)
+        self.target.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        shared = owner.oscilloscope.input_source_combo
+        self.target.setModel(shared.model())
+        self.target.activated.connect(shared.setCurrentIndex)
         self.fn=QComboBox()
         for code,name in [(3,'03 · Read holding'),(4,'04 · Read input'),
                           (6,'06 · Write single'),(16,'10 · Write multiple')]:
             self.fn.addItem(name,code)
+        self.words_hint = QLabel()
+        self.words_hint.setWordWrap(True)
+        self.words_hint.setStyleSheet("color:#aebdd7")
         self.unit=number(1,247,1)
         self.address=number(0,65535,0)
         self.count=number(1,125,2)
@@ -61,21 +73,47 @@ class Rtu(QWidget):
         self.table.verticalHeader().hide()
         self.once=button('Send once',self.send)
         self.poll=button('Poll reads',self.begin)
-        row(self.target,'Unit ID',self.unit,self.fn,'Address',self.address,'Count',self.count)
-        row('Write values',self.words,'Timeout (ms)',self.wait,'Interval (ms)',self.period)
+        form = QGridLayout()
+        layout.addLayout(form)
+        for line, pairs in enumerate([
+            [('Port', self.target), ('Unit ID', self.unit), ('Function', self.fn)],
+            [('Address', self.address), ('Registers', self.count), ('Write values', self.words)],
+            [('Timeout (ms)', self.wait), ('Interval (ms)', self.period), ('float32', self.order)]
+        ]):
+            for col, (title, field) in enumerate(pairs):
+                form.addWidget(QLabel(title), line, 2 * col)
+                form.addWidget(field, line, 2 * col + 1)
+                form.setColumnStretch(2 * col + 1, 1)
+        self.write_count = QLineEdit(readOnly=True)
+        form.addWidget(self.write_count, 1, 3)
+        layout.addWidget(self.words_hint)
         row('TX',self.tx,button('Preview',self.preview),self.once)
         row('RX',self.rx,button('Decode HEX',self.offline),button('Simulate read',self.simulate))
         row(self.poll,button('Stop',self.stop),self.stats,button('Reset stats',self.reset))
-        row(self.note,self.order)
+        row(self.note)
         layout.addWidget(self.table)
         self.order.currentIndexChanged.connect(self.render)
         self.rows=[]
         self.reset()
         self.fn.currentIndexChanged.connect(self.controls)
+        self.translate()
         for widget in (self.unit,self.count,self.address):
             widget.valueChanged.connect(self.preview)
         self.words.textChanged.connect(self.preview)
         self.controls()
+
+    def translate(self):
+        for i, label in enumerate(("03 · Read holding", "04 · Read input", "06 · Write single", "10 · Write multiple")):
+            self.fn.setItemText(i, self.t(label))
+        self.target.setPlaceholderText(self.t("Add a serial port first"))
+        self.hint()
+
+    def hint(self):
+        key = {3:"Read holding registers. Start with address 0 and 2 registers.",
+               4:"Read input registers. Set the number of 16-bit registers.",
+               6:"Enter one value, e.g. 123 or 0x7B. Sending requires confirmation.",
+               16:"Separate values with spaces, e.g. 123 0x7B. The count follows the values."}
+        self.words_hint.setText(self.t(key[self.fn.currentData()]))
 
     def reset(self):
         self.ok=self.failed=self.timeouts=self.crc=0
@@ -91,8 +129,11 @@ class Rtu(QWidget):
         read=self.fn.currentData() in (3,4)
         for item in (self.fn,self.unit,self.address,self.once,self.wait,self.period):
             item.setEnabled(idle)
-        self.words.setEnabled(idle and not read)
         self.count.setEnabled(idle and read)
+        self.count.setVisible(read)
+        self.write_count.setVisible(not read)
+        self.words.setEnabled(idle and not read)
+        self.hint()
         self.poll.setEnabled(idle and read)
         self.preview()
 
@@ -104,16 +145,19 @@ class Rtu(QWidget):
             self.rx.clear()
             self.render()
             self.reset()
-        self.target.setText((name or '—')[:32])
+        self.target.setCurrentIndex(self.target.findData(slot) if slot is not None else -1)
+        self.target.setEnabled(self.target.count() > 0)
 
     def preview(self):
         try:
             fn=self.fn.currentData()
             words=[] if fn in (3,4) else [int(x,0) for x in re.split(r'[,\s]+',self.words.text().strip())]
+            self.write_count.setText(str(len(words)))
             q=request(self.unit.value(),fn,self.address.value(),self.count.value(),words)
             self.tx.setText(q.hex(' ').upper())
             return q
         except ValueError as exc:
+            self.write_count.clear()
             self.tx.setText(str(exc))
             return None
 
@@ -219,7 +263,7 @@ class Rtu(QWidget):
         n=self.count.value()
         frame=seal(q[:2]+bytes([2*n])+struct.pack(f'>{n}H',*range(100,100+n)))
         self.rx.setText(frame.hex(' ').upper())
-        self.display(frame,self.address.value(),self.t('Offline only'))
+        self.display(frame,self.address.value(),self.t('Simulate read'))
 
     def display(self,frame,base,info):
         kind,rows=decode(frame)

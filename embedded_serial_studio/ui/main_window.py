@@ -44,7 +44,7 @@ from .receive_batcher import ReceiveBatcher
 class MainWindow(QMainWindow):
     def __init__(self, config_manager: ConfigManager | None = None) -> None:
         super().__init__()
-        self.setWindowTitle("Embedded Serial Studio   ·   0.9.6")
+        self.setWindowTitle("Embedded Serial Studio   ·   0.9.7")
         self.resize(1100, 720)
         self.config_manager = config_manager or ConfigManager()
         self.settings = self.config_manager.load()
@@ -86,6 +86,7 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(self.protocol_designer, "Protocol")
         self.inspector = FrameInspector(self.translator)
         self.tabs.addTab(self.inspector, "Frames")
+        self.inspector.edit_protocol.clicked.connect(lambda: self.tabs.setCurrentWidget(self.protocol_designer))
         self.replay = Replay(self.translator)
         self.tabs.addTab(self.replay,"Replay")
         self.toolbox = Toolbox()
@@ -141,7 +142,7 @@ class MainWindow(QMainWindow):
         self.oscilloscope.processing_error.connect(
             lambda error: self._report_receive_batch_error("oscilloscope", error))
         self.terminal.clear_requested.connect(self._flush_pending_before_monitor_clear)
-        self.terminal.clear_requested.connect(self.recent.clear)
+        self.terminal.monitor_cleared.connect(self.recent.clear)
         self.logger.error_occurred.connect(self._on_log_error)
         self._receive_timer.start()
         self._plot_counters_timer.start()
@@ -179,6 +180,8 @@ class MainWindow(QMainWindow):
         self.log_menu.addAction("Open log folder", self._open_log_folder)
         self.log_menu.addAction("Log settings", lambda: log_options.configure(self))
         self.settings_menu = self.menuBar().addMenu("&Settings"); self.language_menu = self.settings_menu.addMenu("Language")
+        self.settings_menu.addAction("Monitor font…", self.terminal.choose_font)
+        self.settings_menu.addAction("Reset monitor font", lambda: self.terminal.apply_font(""))
         self.english_action = QAction("English", self, checkable=True); self.chinese_action = QAction("简体中文", self, checkable=True)
         self.english_action.triggered.connect(lambda: self.translator.set_language("en")); self.chinese_action.triggered.connect(lambda: self.translator.set_language("zh_CN"))
         self.language_menu.addActions([self.english_action, self.chinese_action])
@@ -1096,6 +1099,13 @@ class MainWindow(QMainWindow):
         self.oscilloscope.retranslate()
         self.inspector.refresh()
         self.replay.translate()
+        self.rtu.translate()
+        for row in range(self.auto_response.table.rowCount()):
+            item = self.auto_response.table.item(row, 5)
+            source = item.data(Qt.UserRole)
+            if source:
+                item.setText(self.translator.text(source))
+                item.setToolTip(item.text())
         for index, slot in enumerate(self._active_listener_slots()):
             self.connection_tabs.setTabText(index, self._port_title(slot))
             panel = self._panel_for(slot)
@@ -1178,6 +1188,7 @@ class MainWindow(QMainWindow):
             except ValueError as exc: self._error(str(exc))
 
     def _collect_settings(self) -> AppSettings:
+        self.settings.monitor_font = self.terminal.monitor_font
         listener_specs = []
         seen_ports: set[str] = set()
         for slot in self._active_listener_slots():
@@ -1254,6 +1265,7 @@ class MainWindow(QMainWindow):
         return self.settings
 
     def _apply_settings(self, settings: AppSettings) -> None:
+        self.terminal.apply_font(settings.monitor_font)
         self.logger.volume_limit = log_options.policy(settings)["size"]*1048576
         # Profiles replace the configured listener set. Stable slot IDs mean
         # late callbacks from retired managers cannot target newly added ports.

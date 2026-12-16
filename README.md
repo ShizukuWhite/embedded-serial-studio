@@ -16,6 +16,14 @@
 
 *The screenshots use simulated traffic in the v0.9.0 application. Frame 5 fails its checksum. Frames 6 and 7 decode successfully.*
 
+## 0.9.7 rule editor and monitor preferences
+
+Select an Auto Response row to edit the pattern, reply, encoding and timing. The editor moves to the right on wide windows. Press Enter or leave a text field to commit changes.
+
+Choose **Monitor font** on the Monitor page to change the default 12 pt Consolas font. Use **Settings → Reset monitor font** to restore it.
+
+**Modbus RTU** shares the selected port with Data Plot and live Frames. Configure standard register operations on the Modbus page. For custom binary frames, choose **Frames → Edit protocol**, edit the layout, then **Validate & Apply**. Return to Frames and choose **Example** to try the new layout offline.
+
 ## 0.9.6 recording, export and replay
 
 1. Choose **Logs → Record JSONL** and select a new file. Recording replaces the current automatic log. Choose **Stop logging** or disconnect the last port to finish. Automatic logging resumes on the next connection according to your settings.
@@ -149,7 +157,7 @@ python main.py --self-test
 .\build.ps1
 ```
 
-The build script writes to `dist\v0.9.6\EmbeddedSerialStudio\`. The smoke test decodes a generated frame in a temporary configuration.
+The build script writes to `dist\v0.9.7\EmbeddedSerialStudio\`. The smoke test decodes a generated frame in a temporary configuration.
 
 **[v0.9.0 validation](https://github.com/ShizukuWhite/embedded-serial-studio/releases/tag/v0.9.0)** — 218 automated tests passed. A simulated 10-second input at the 921600-baud 8N1 equivalent delivered 115,200 eight-byte frames. The inspector decoded all frames and the JSONL capture matched all 921,600 bytes. This test bypassed the physical USB–serial adapter. Multi-device hot-plug and long-duration throughput remain unverified.
 

@@ -27,6 +27,7 @@ class AppSettings:
     tx_encoding: str = "UTF-8"
     error_policy: str = "replace"
     display_mode: str = "Text"
+    monitor_font: str = ""
     line_ending: str = "CRLF"
     timestamp: bool = True
     auto_scroll: bool = True
@@ -154,7 +155,7 @@ class AppSettings:
             except (ValueError,TypeError,AttributeError,KeyError) as exc:
                 LOGGER.warning("Invalid binary protocol, using defaults: %s", exc)
         for name in (
-            "rx_encoding", "tx_encoding", "error_policy", "display_mode",
+            "rx_encoding", "tx_encoding", "error_policy", "display_mode", "monitor_font",
             "line_ending", "timestamp", "auto_scroll", "log_enabled", "theme",
             "window_geometry", "window_state",
             "timed_interval_ms", "send_history", "terminal_local_echo", "terminal_enter",

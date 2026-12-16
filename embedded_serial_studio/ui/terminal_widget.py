@@ -9,9 +9,9 @@ import re
 from time import perf_counter
 
 from PySide6.QtCore import Qt, QTimer, Signal
-from PySide6.QtGui import QColor, QFont, QFontDatabase, QTextCharFormat, QTextCursor, QTextDocument
+from PySide6.QtGui import QColor, QFont, QTextCharFormat, QTextCursor, QTextDocument
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
+    QFontDialog, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGridLayout, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QPushButton,
     QPlainTextDocumentLayout, QSpinBox, QVBoxLayout, QWidget,
 )
 
@@ -58,6 +58,7 @@ class SearchDialog(QDialog):
 class TerminalWidget(QWidget):
     send_requested = Signal(str, bool, str)
     clear_requested = Signal()
+    monitor_cleared = Signal()
     display_overflow = Signal(int, int)
     source_history_evicted = Signal()
 
@@ -99,12 +100,15 @@ class TerminalWidget(QWidget):
         toolbar.addWidget(QLabel("RX"), 0, 2); toolbar.addWidget(self.rx_encoding, 0, 3)
         toolbar.addWidget(QLabel("TX"), 1, 0); toolbar.addWidget(self.tx_encoding, 1, 1)
         toolbar.addWidget(QLabel("Errors"), 1, 2); toolbar.addWidget(self.error_policy, 1, 3)
+        self.font_button = QPushButton("Monitor font…")
+        self.font_button.clicked.connect(self.choose_font)
+        toolbar.addWidget(self.font_button, 1, 5)
         toolbar.addWidget(QLabel("Receive from"), 0, 4); toolbar.addWidget(self.input_source_combo, 0, 5)
         toolbar.addWidget(self.timestamp_check, 2, 0); toolbar.addWidget(self.auto_scroll_check, 2, 1)
         toolbar.addWidget(self.pause_check, 2, 2); toolbar.setColumnStretch(4, 1); toolbar.addWidget(self.clear_button, 2, 5)
         filterbar = QHBoxLayout(); filterbar.addWidget(self.filter_edit); filterbar.addWidget(self.hide_edit); filterbar.addWidget(self.highlight_edit)
         self.output = QPlainTextEdit(); self.output.setReadOnly(True)
-        self.output.setFont(QFontDatabase.systemFont(QFontDatabase.FixedFont))
+        self.apply_font("")
         self.output.document().setMaximumBlockCount(self.MAX_HISTORY_BLOCKS)
         self._max_history_chars = self.MAX_HISTORY_CHARS
         self.input = SendEdit(); self.input.setMaximumHeight(100); self.input.setPlaceholderText("Enter text or hexadecimal bytes…")
@@ -151,6 +155,22 @@ class TerminalWidget(QWidget):
         self._source_documents = OrderedDict([(self.ALL_PORTS, initial_document)])
         self._source_offsets = {self.ALL_PORTS: 0}
         self._search_dialog: SearchDialog | None = None
+
+    def apply_font(self, saved):
+        font = QFont()
+        if not isinstance(saved, str) or not saved or not font.fromString(saved) or not 6 <= font.pointSizeF() <= 72:
+            font = QFont("Consolas", 12)
+        self.monitor_font = font.toString()
+        self.output.setStyleSheet(f"font-size: {font.pointSizeF():g}pt")
+        self.output.setFont(font)
+        self.output.document().setDefaultFont(font)
+        for document in getattr(self, "_source_documents", {}).values():
+            document.setDefaultFont(font)
+
+    def choose_font(self):
+        accepted, font = QFontDialog.getFont(self.output.font(), self)
+        if accepted:
+            self.apply_font(font.toString())
 
     def enqueue(self, message: SerialMessage) -> None:
         self.enqueue_many([message])
@@ -477,6 +497,7 @@ class TerminalWidget(QWidget):
         self.clear_requested.emit()
         self.discard_pending()
         self.output.clear(); self._offset = 0
+        self.monitor_cleared.emit()
 
     def _send(self) -> None:
         self.send_requested.emit(self.input.toPlainText(), self.hex_check.isChecked(), self.ending_combo.currentText())

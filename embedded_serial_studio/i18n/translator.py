@@ -146,6 +146,30 @@ ZH.update({
     "Exported {count} records to {path}": "已导出 {count} 条记录到 {path}",
 })
 
+ZH.update({
+    "Add a serial port first": "请先添加串口", "New Rule": "新规则",
+    "Match pattern cannot be empty.": "请填写匹配内容",
+    "Monitor font…": "监视器字体…", "Reset monitor font": "恢复监视器默认字体",
+    "Exact": "完全匹配", "Contains": "包含", "Prefix": "开头匹配", "Suffix": "结尾匹配",
+    "Regex": "正则表达式", "HEX Pattern": "HEX 匹配", "Text": "文本",
+    "Add a rule to set the incoming pattern and reply.": "点击「添加规则」，设置收到什么内容时自动回复。",
+    "Edit protocol": "编辑协议", "Little": "小端", "Big": "大端", "None": "无",
+    "Frames follow the binary layout applied in Protocol. Use Validate & Apply after edits. Live RX shares the Data Plot port. Try Example or paste HEX offline.":
+        "按「协议」页已应用的自定义二进制格式解析。修改后请点「验证并应用」。实时接收与「数据绘图」共用串口。离线可载入示例或粘贴 HEX。",
+    "Replay decodes RX on the selected port using the layout applied in Protocol.": "按「协议」页已应用的格式解析回放中所选串口的接收数据。",
+    "Header {header}  ·  {order}  ·  Length {length}  ·  {count} fields ({size} B)  ·  Checksum {check}":
+        "帧头 {header}  ·  {order}  ·  长度字段 {length}  ·  {count} 个字段（{size} 字节）  ·  校验 {check}",
+    "Select a port and function, then enter the zero-based address from the device manual. TX includes CRC. Try Simulate read without a device.":
+        "选择串口、站号和功能码，按设备手册填写从 0 开始的寄存器地址。TX 自动生成并附带 CRC。未连接设备时可先试「模拟读取」。",
+    "Port": "串口", "Function": "功能码", "Registers": "寄存器数量",
+    "03 · Read holding": "03 · 读保持寄存器", "04 · Read input": "04 · 读输入寄存器",
+    "06 · Write single": "06 · 写单个寄存器", "10 · Write multiple": "10 · 写多个寄存器",
+    "Read holding registers. Start with address 0 and 2 registers.": "读保持寄存器。可先用地址 0、数量 2 模拟读取，查看两个 16 位寄存器的值。",
+    "Read input registers. Set the number of 16-bit registers.": "读输入寄存器。数量表示要读取多少个 16 位寄存器。",
+    "Enter one value, e.g. 123 or 0x7B. Sending requires confirmation.": "写单个寄存器。输入一个值，例如 123 或 0x7B。发送前需要确认。",
+    "Separate values with spaces, e.g. 123 0x7B. The count follows the values.": "写多个寄存器。用空格分隔多个值，例如 123 0x7B。数量按输入自动计算。",
+})
+
 class Translator(QObject):
     language_changed = Signal(str)
 
