@@ -44,7 +44,7 @@ from .receive_batcher import ReceiveBatcher
 class MainWindow(QMainWindow):
     def __init__(self, config_manager: ConfigManager | None = None) -> None:
         super().__init__()
-        self.setWindowTitle("Embedded Serial Studio   ·   0.9.7")
+        self.setWindowTitle("Embedded Serial Studio   ·   0.9.8")
         self.resize(1100, 720)
         self.config_manager = config_manager or ConfigManager()
         self.settings = self.config_manager.load()
@@ -185,8 +185,8 @@ class MainWindow(QMainWindow):
         self.english_action = QAction("English", self, checkable=True); self.chinese_action = QAction("简体中文", self, checkable=True)
         self.english_action.triggered.connect(lambda: self.translator.set_language("en")); self.chinese_action.triggered.connect(lambda: self.translator.set_language("zh_CN"))
         self.language_menu.addActions([self.english_action, self.chinese_action])
-        self.help_action = self.menuBar().addAction("&Help", self._open_help)
-        self.help_action.setToolTip("GitHub · Embedded Serial Studio")
+        self.help_menu = self.menuBar().addMenu("&Help")
+        self.github_action = self.help_menu.addAction("View project on GitHub", self._open_github)
         for number in range(1, 13):
             action = QAction(f"Multi Send F{number}", self); action.setShortcut(f"F{number}")
             action.triggered.connect(lambda _checked=False, key=f"F{number}": self.multi_send.trigger_shortcut(key))
@@ -1121,7 +1121,7 @@ class MainWindow(QMainWindow):
         if value >= 1024: return f"{value / 1024:.2f} KB/s"
         return f"{value:.0f} B/s"
 
-    def _open_help(self):
+    def _open_github(self):
         from PySide6.QtCore import QUrl
         from PySide6.QtGui import QDesktopServices
         url = "https://github.com/ShizukuWhite/embedded-serial-studio"

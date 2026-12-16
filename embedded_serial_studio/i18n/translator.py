@@ -136,6 +136,7 @@ ZH.update({"All bits":"全部位","Set 0":"置零","Set 1":"置一","Invert":"�
 ZH.update({"Apply value":"赋值","Copy mask":"复制掩码"})
 
 ZH.update({
+    "View project on GitHub": "在 GitHub 上查看项目",
     "&Help": "帮助(&H)", "&Logs": "日志(&L)", "Record JSONL…": "开始录制 JSONL…",
     "Stop logging": "停止录制", "Export recent RX/TX (all ports)…": "导出近期收发（全部串口）…",
     "Import and replay…": "导入并回放…", "Choose a new .jsonl file": "请选择新的 .jsonl 文件名",

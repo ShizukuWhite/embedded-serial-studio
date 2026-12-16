@@ -4,6 +4,8 @@ from datetime import datetime
 from pathlib import Path
 from unittest.mock import patch
 
+from PySide6.QtCore import Qt
+from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFileDialog
 
 from embedded_serial_studio.config import ConfigManager
@@ -68,12 +70,27 @@ class CaptureTests(unittest.TestCase):
         history.append(SerialMessage(self.stamp, MessageDirection.RX, bytes(4194304)))
         self.assertEqual(len(history.events), 1)
 
-    def test_help_and_editor_bounds(self):
+    def test_help_menu_requires_explicit_github_selection(self):
         self.w.translator.set_language('zh_CN')
         with patch('PySide6.QtGui.QDesktopServices.openUrl', return_value=True) as open_url:
-            self.w.help_action.trigger()
+            self.w.show()
+            self.app.processEvents()
+            bar = self.w.menuBar()
+            menu = self.w.help_menu
+            action = self.w.github_action
+            self.assertEqual(action.text(), "在 GitHub 上查看项目")
+            QTest.mouseClick(bar, Qt.LeftButton, pos=bar.actionGeometry(menu.menuAction()).center())
+            self.assertTrue(menu.isVisible())
+            open_url.assert_not_called()
+            QTest.mouseClick(menu, Qt.LeftButton, pos=menu.actionGeometry(action).center())
+            open_url.assert_called_once()
             self.assertEqual(open_url.call_args.args[0].toString(),
                              'https://github.com/ShizukuWhite/embedded-serial-studio')
+        self.w.translator.set_language("en")
+        self.assertEqual(action.text(), "View project on GitHub")
+
+    def test_editor_bounds(self):
+        self.w.translator.set_language("zh_CN")
         self.w.show()
         auto, protocol = self.w.auto_response, self.w.protocol_designer
         for page, table, add in [(auto, auto.table, auto.add_rule),

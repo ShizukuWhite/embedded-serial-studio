@@ -30,7 +30,7 @@ Choose **Monitor font** on the Monitor page to change the default 12 pt Consolas
 2. **Logs → Export recent RX/TX (all ports)** saves up to 10,000 recent events or 4 MiB of raw data, whichever limit comes first. It includes all ports regardless of monitor filters. Clearing the monitor clears this buffer and preserves saved files.
 3. **Logs → Import and replay** starts offline playback of one JSONL file. Open rotated parts individually. Choose TXT for reading and JSONL for replay.
 
-**Help** opens the project on GitHub.
+Choose **Help → View project on GitHub** to open the repository in your browser.
 
 ## 0.9.5 register calculator
 
@@ -157,7 +157,7 @@ python main.py --self-test
 .\build.ps1
 ```
 
-The build script writes to `dist\v0.9.7\EmbeddedSerialStudio\`. The smoke test decodes a generated frame in a temporary configuration.
+The build script writes to `dist\v0.9.8\EmbeddedSerialStudio\`. The smoke test decodes a generated frame in a temporary configuration.
 
 **[v0.9.0 validation](https://github.com/ShizukuWhite/embedded-serial-studio/releases/tag/v0.9.0)** — 218 automated tests passed. A simulated 10-second input at the 921600-baud 8N1 equivalent delivered 115,200 eight-byte frames. The inspector decoded all frames and the JSONL capture matched all 921,600 bytes. This test bypassed the physical USB–serial adapter. Multi-device hot-plug and long-duration throughput remain unverified.
 
