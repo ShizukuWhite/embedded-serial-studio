@@ -125,6 +125,8 @@ ZH.update({"Replay":"日志回放","Open JSONL":"打开 JSONL","Play":"播放","
 
 ZH.update({"Toolbox":"工具箱","Copy C array":"复制 C 数组","Copy Bits":"复制位串"})
 
+ZH.update({"Unit ID":"站号","Address":"地址","Write values":"写入值","Timeout (ms)":"超时 (ms)","Interval (ms)":"间隔 (ms)","Send once":"单次发送","Poll reads":"轮询读取","Reset stats":"清除统计","Simulate read":"模拟读取","Stop":"停止","Preview":"预览","Check port and request":"请检查端口和请求","Write registers?":"确认写入寄存器？","Waiting for response":"等待响应","Send rejected":"发送被拒绝","Stopped":"已停止","Timeout":"超时","Select 03 or 04":"请选择 03 或 04","Address / +i":"地址 / 相对序号"})
+
 class Translator(QObject):
     language_changed = Signal(str)
 

@@ -110,4 +110,3 @@ class Toolbox(QWidget):
             self.output.setPlainText('\n\n'.join(f'{k}    {v}' for k,v in self.values.items()))
         except (ValueError,OverflowError,struct.error) as exc:
             self.output.setPlainText(str(exc))
-

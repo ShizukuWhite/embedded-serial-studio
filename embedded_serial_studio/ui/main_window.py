@@ -35,6 +35,7 @@ from embedded_serial_studio.response.framing import Framer
 from .frame_inspector import FrameInspector
 from .replay import Replay
 from .toolbox import Toolbox
+from .rtu import Rtu
 from . import log_options
 from .receive_batcher import ReceiveBatcher
 
@@ -42,7 +43,7 @@ from .receive_batcher import ReceiveBatcher
 class MainWindow(QMainWindow):
     def __init__(self, config_manager: ConfigManager | None = None) -> None:
         super().__init__()
-        self.setWindowTitle("Embedded Serial Studio   ·   0.9.0")
+        self.setWindowTitle("Embedded Serial Studio   ·   0.9.3")
         self.resize(1100, 720)
         self.config_manager = config_manager or ConfigManager()
         self.settings = self.config_manager.load()
@@ -87,6 +88,8 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(self.replay,"Replay")
         self.toolbox = Toolbox()
         self.tabs.addTab(self.toolbox,"Toolbox")
+        self.rtu = Rtu(self)
+        self.tabs.addTab(self.rtu,"Modbus RTU")
         self.setCentralWidget(self.tabs)
         self.connection_tabs = QTabWidget()
         self.connection_tabs.setTabsClosable(True)
@@ -241,6 +244,7 @@ class MainWindow(QMainWindow):
         panel.auto_reconnect_changed.connect(
             lambda enabled, selected_slot=slot: self._set_auto_reconnect(selected_slot, enabled))
         panel.port_combo.currentIndexChanged.connect(self._update_source_choices)
+        manager.raw_received.connect(lambda data, source=slot: self.rtu.receive(source,data))
         manager.raw_received.connect(lambda data, source=slot: self.inspector.receive(source, data))
         manager.raw_received.connect(lambda data, selected_slot=slot: self._received(data, selected_slot))
         manager.raw_transmitted.connect(lambda data, selected_slot=slot: self._transmitted(data, selected_slot))
@@ -443,6 +447,7 @@ class MainWindow(QMainWindow):
     def _inspect_source(self):
         combo = self.oscilloscope.input_source_combo
         self.inspector.source(combo.currentData(), combo.currentText())
+        self.rtu.source(combo.currentData(),combo.currentText())
 
     def _connection_selected(self, *_args) -> None:
         if self._syncing_source:
@@ -538,6 +543,8 @@ class MainWindow(QMainWindow):
             self._error(self.translator.text(str(exc)), slot)
 
     def _end_session(self,slot):
+        if slot==self.rtu.slot:
+            self.rtu.stop()
         self._cancel_responses(slot)
         if self.oscilloscope.input_source_combo.currentData()==slot:
             self.inspector.reset_stream()
@@ -548,6 +555,7 @@ class MainWindow(QMainWindow):
         self.statusBar().showMessage(self._port_title(slot)+" · "+self.translator.text("TX full, send rejected"), 5000)
 
     def _cancel_tx(self):
+        self.rtu.stop()
         slot = self.terminal.send_target_combo.currentData()
         if slot in self._active_listener_slots():
             self.terminal.stop_timed_send()
@@ -1294,6 +1302,7 @@ class MainWindow(QMainWindow):
 
     def closeEvent(self, event: QCloseEvent) -> None:
         if hasattr(self,"replay"):
+            self.rtu.stop()
             self.replay.rewind()
         if hasattr(self,"_delays"):
             self._cancel_responses()

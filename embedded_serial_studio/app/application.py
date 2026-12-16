@@ -126,7 +126,13 @@ def run() -> int:
                 window.tabs.setCurrentWidget(window.inspector)
                 window.inspector.show_example()
                 app.processEvents()
-                return 0 if window.inspector.total==1 and window.inspector.detail.rowCount()==3 else 2
+                window.rtu.simulate()
+                window.replay.demo()
+                window.replay.tick()
+                valid=(window.inspector.total==1 and window.inspector.detail.rowCount()==3
+                       and window.rtu.rows==[(0,100),(1,101)] and window.replay.frames.total>=1
+                       and window.toolbox.values.get('float32')=='1.0')
+                return 0 if valid else 2
             finally:
                 window.close()
     window = MainWindow(); window.show()

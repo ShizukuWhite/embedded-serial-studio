@@ -16,6 +16,20 @@
 
 *The screenshots use simulated traffic in the v0.9.0 application. Frame 5 fails its checksum. Frames 6 and 7 decode successfully.*
 
+## 0.9.3 preview
+
+[Download the 0.9.3 Windows x64 prerelease](https://github.com/ShizukuWhite/embedded-serial-studio/releases/tag/v0.9.3) · [Stable 0.9.0](https://github.com/ShizukuWhite/embedded-serial-studio/releases/tag/v0.9.0)
+
+| Workspace | Try it offline |
+| --- | --- |
+| Replay | With the default protocol, select Example and open the nested Data Plot. The five-second sample has 251 JSONL records containing 5,001 two-channel frames. |
+| Toolbox | Enter `00 00 80 3F` in little-endian mode to see float32 1.0. Toggle bits or copy a C array. |
+| Modbus RTU | Select 03 and Simulate read to see registers 100 and 101. Paste a complete frame into RX and choose Decode HEX to check the CRC and fields. |
+
+Replay streams ESS JSONL without transmitting. The monitor previews up to 128 bytes per RX/TX record across ports. Plots and frames use the selected RX source. Rewind after changing ports or formats. Playback speed changes scheduling. The plot time axis still uses the configured sample rate.
+
+The RTU master uses the selected port and zero-based addresses. Poll reads with 03/04. Writes with 06/10 require confirmation per request. Separate decimal or 0x values with spaces or commas. Switching ports, leaving the page or disconnecting stops polling. Avoid simultaneous timed sends and automatic replies. Latency includes software queuing. Local echo can look like a valid 06 response. Simulate read generates local data only. No live slave mode or physical RS-485 validation yet.
+
 ## Quick start
 
 1. [Download the Windows x64 ZIP](https://github.com/ShizukuWhite/embedded-serial-studio/releases/latest), extract the entire archive, and run **EmbeddedSerialStudio.exe**. Keep the `_internal` folder beside the executable. Python is bundled.
@@ -119,7 +133,7 @@ python main.py --self-test
 .\build.ps1
 ```
 
-The build script writes to `dist\v0.9.0\EmbeddedSerialStudio\`. The smoke test decodes a generated frame in a temporary configuration.
+The build script writes to `dist\v0.9.3\EmbeddedSerialStudio\`. The smoke test decodes a generated frame in a temporary configuration.
 
 **[v0.9.0 validation](https://github.com/ShizukuWhite/embedded-serial-studio/releases/tag/v0.9.0)** — 218 automated tests passed. A simulated 10-second input at the 921600-baud 8N1 equivalent delivered 115,200 eight-byte frames. The inspector decoded all frames and the JSONL capture matched all 921,600 bytes. This test bypassed the physical USB–serial adapter. Multi-device hot-plug and long-duration throughput remain unverified.
 

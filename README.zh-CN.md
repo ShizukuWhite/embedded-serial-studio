@@ -16,6 +16,20 @@
 
 *截图来自 v0.9.0 实际界面，使用模拟串口数据。第 5 帧校验失败，后续两帧成功解析。*
 
+## 0.9.3 功能预览
+
+[下载 0.9.3 Windows x64 预发布版](https://github.com/ShizukuWhite/embedded-serial-studio/releases/tag/v0.9.3) · [稳定版 0.9.0](https://github.com/ShizukuWhite/embedded-serial-studio/releases/tag/v0.9.0)
+
+| 模块 | 无需设备即可试用 |
+| --- | --- |
+| 日志回放 | 在默认协议下点击「载入示例」，切换到回放页内的「数据绘图」查看 5 秒双通道数据。示例有 251 条记录，包含 5,001 帧。 |
+| 工具箱 | 输入 `00 00 80 3F`，选择小端序查看 float32 数值 1.0。点击位复选框修改字节，也可复制 C 数组。 |
+| Modbus RTU | 选择 03，点击「模拟读取」，默认返回两个寄存器 100 和 101。将完整报文粘贴到 RX，点击「解析 HEX」可离线检查 CRC 和字段。 |
+
+回放逐行读取 ESS JSONL。监视器显示多串口 RX/TX，每条预览最多 128 字节。绘图和协议帧使用数据源所选端口的 RX。选择新的数据格式或端口后可回到开头重放。回放速度影响调度，波形时间轴仍由采样率决定。回放不会操作真实串口。
+
+Modbus 主站使用当前选中的监听口和从 0 开始的地址。03、04 支持轮询，06、10 只允许确认后单次写入。多个值用空格或逗号分隔，支持十进制和 0x 前缀。离开页面、切换端口或断开连接会停止轮询。请避免同时在该端口运行周期发送或自动应答。响应时间包含软件排队，06 回显无法区分本地回环与设备回复。模拟读取只生成本地测试数据，未实现在线从站。尚未用真实 RS-485 设备验证。
+
 ## 快速上手
 
 1. [下载 Windows x64 免安装包](https://github.com/ShizukuWhite/embedded-serial-studio/releases/latest)，完整解压后双击 **EmbeddedSerialStudio.exe**。请保留旁边的 `_internal` 文件夹，无需另装 Python。
@@ -121,7 +135,7 @@ python main.py --self-test
 .\build.ps1
 ```
 
-构建产物位于 `dist\v0.9.0\EmbeddedSerialStudio\`。`--self-test` 使用临时配置启动窗口并解析一帧示例数据。
+构建产物位于 `dist\v0.9.3\EmbeddedSerialStudio\`。`--self-test` 使用临时配置启动窗口并解析一帧示例数据。
 
 **[v0.9.0 验证记录](https://github.com/ShizukuWhite/embedded-serial-studio/releases/tag/v0.9.0)**　218 项自动化测试通过。按 921600 波特、8N1 等效速率模拟输入 10 秒，共 115,200 个 8 字节帧，协议帧页面全部解析，JSONL 回读的 921,600 字节与输入逐字节一致。模拟数据未经过 USB 转串口硬件，多设备实物热插拔和长时间吞吐仍待验证。
 

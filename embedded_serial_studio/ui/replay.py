@@ -1,5 +1,6 @@
 """Offline JSONL replay. No connection to live TX, rules, counters or logs."""
 import json
+import sys
 from datetime import datetime
 from time import monotonic
 from pathlib import Path
@@ -32,7 +33,7 @@ class Replay(QWidget):
         for speed in (.5,1,2,5,10):
             self.speed.addItem(f"{speed:g}×",speed)
         self.speed.setCurrentIndex(1)
-        for title,fn in [('Open JSONL',self.choose),('Play',self.play),
+        for title,fn in [('Open JSONL',self.choose),('Example',self.demo),('Play',self.play),
                          ('Pause',self.pause),('Rewind',self.rewind)]:
             button = QPushButton(title)
             button.clicked.connect(fn)
@@ -83,6 +84,11 @@ class Replay(QWidget):
         self.plot.set_binary_config(c)
         self.frames.configure(c)
 
+    def demo(self):
+        root=Path(getattr(sys,'_MEIPASS',Path(__file__).resolve().parents[2]))
+        self.plot.parser_combo.setCurrentIndex(self.plot.parser_combo.findData("Binary Custom"))
+        self.load(root/'resources'/'sample.jsonl')
+
     def choose(self):
         name,_=QFileDialog.getOpenFileName(self,"JSONL","","JSON Lines (*.jsonl)")
         if name:
@@ -97,6 +103,7 @@ class Replay(QWidget):
 
     def pause(self):
         self.timer.stop()
+        self.frames.paint_pending()
         if self.stream:
             self.status.setText(f"{self.t('Paused')} · {self.count}")
 
@@ -126,6 +133,7 @@ class Replay(QWidget):
                 return
             self.pending=self.start=None
             self.count=self.elapsed=0
+        self.last_render=0
         self.last=monotonic()
         self.timer.start()
 
@@ -167,6 +175,6 @@ class Replay(QWidget):
             self.status.setToolTip(str(exc))
         if lines:
             self.log.appendPlainText('\n'.join(lines))
-            if self.tabs.currentWidget()==self.frames:
+            if self.tabs.currentWidget()==self.frames and (not self.stream or now-self.last_render>.10):
                 self.frames.paint_pending()
-
+                self.last_render=now
