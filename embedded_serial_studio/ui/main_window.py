@@ -34,6 +34,7 @@ from .terminal_widget import TerminalWidget
 from embedded_serial_studio.response.framing import Framer
 from .frame_inspector import FrameInspector
 from .replay import Replay
+from .toolbox import Toolbox
 from . import log_options
 from .receive_batcher import ReceiveBatcher
 
@@ -84,6 +85,8 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(self.inspector, "Frames")
         self.replay = Replay(self.translator)
         self.tabs.addTab(self.replay,"Replay")
+        self.toolbox = Toolbox()
+        self.tabs.addTab(self.toolbox,"Toolbox")
         self.setCentralWidget(self.tabs)
         self.connection_tabs = QTabWidget()
         self.connection_tabs.setTabsClosable(True)
@@ -1065,7 +1068,7 @@ class MainWindow(QMainWindow):
         self.terminal.clear_button.setToolTip(self.translator.text(
             "Clear visible monitor content and queued monitor display data; saved file logs are preserved."
         ))
-        for index, key in enumerate(("Monitor", "Terminal", "Multi Send", "Auto Response", "Data Plot", "Protocol", "Frames", "Replay")):
+        for index, key in enumerate(("Monitor", "Terminal", "Multi Send", "Auto Response", "Data Plot", "Protocol", "Frames", "Replay", "Toolbox")):
             self.tabs.setTabText(index, self.translator.text(key))
         self.oscilloscope.retranslate()
         self.inspector.refresh()

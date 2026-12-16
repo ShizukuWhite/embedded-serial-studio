@@ -123,6 +123,8 @@ ZH.update({
 
 ZH.update({"Replay":"日志回放","Open JSONL":"打开 JSONL","Play":"播放","Pause":"暂停","Rewind":"回到开头","Paused":"已暂停","Playing":"播放中","Finished":"已完成","Invalid record":"记录错误","Offline only":"仅离线回放"})
 
+ZH.update({"Toolbox":"工具箱","Copy C array":"复制 C 数组","Copy Bits":"复制位串"})
+
 class Translator(QObject):
     language_changed = Signal(str)
 
