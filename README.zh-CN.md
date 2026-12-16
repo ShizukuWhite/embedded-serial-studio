@@ -16,7 +16,9 @@
 
 *截图来自 v0.9.0 实际界面，使用模拟串口数据。第 5 帧校验失败，后续两帧成功解析。*
 
-## 0.9.4 寄存器计算器
+## 0.9.5 寄存器计算器
+
+每个校验值和转换结果都可单独复制。输入超过 8 字节时，HEX、UTF-8、位串和 C 数组会展开为可分别滚动的多行视图。
 
 ![连续位视图，高亮选中 15 到 8 位，显示掩码和移位操作](docs/toolbox-zh.png)
 
@@ -146,7 +148,7 @@ python main.py --self-test
 .\build.ps1
 ```
 
-构建产物位于 `dist\v0.9.4\EmbeddedSerialStudio\`。`--self-test` 使用临时配置启动窗口并解析一帧示例数据。
+构建产物位于 `dist\v0.9.5\EmbeddedSerialStudio\`。`--self-test` 使用临时配置启动窗口并解析一帧示例数据。
 
 **[v0.9.0 验证记录](https://github.com/ShizukuWhite/embedded-serial-studio/releases/tag/v0.9.0)**　218 项自动化测试通过。按 921600 波特、8N1 等效速率模拟输入 10 秒，共 115,200 个 8 字节帧，协议帧页面全部解析，JSONL 回读的 921,600 字节与输入逐字节一致。模拟数据未经过 USB 转串口硬件，多设备实物热插拔和长时间吞吐仍待验证。
 

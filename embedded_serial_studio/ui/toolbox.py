@@ -1,6 +1,7 @@
 """Offline conversions. All output describes the same byte sequence."""
 from PySide6.QtGui import QShortcut,QKeySequence
 from PySide6.QtCore import Qt
+from .results_panel import ResultsPanel
 from .word_panel import WordPanel
 import re
 import struct
@@ -79,9 +80,7 @@ class Toolbox(QWidget):
             shortcut.setContext(Qt.WidgetWithChildrenShortcut)
             shortcut.activated.connect(lambda a=src,b=dst:self.restore(a,b))
         layout.addWidget(self.register)
-        self.output=QPlainTextEdit(readOnly=True)
-        self.output.setMinimumHeight(95)
-        self.output.setStyleSheet("font: 10pt Consolas; color:#c0cde4; background:#151a27; padding:8px")
+        self.output=ResultsPanel()
         layout.addWidget(self.output,1)
         self.mode.currentIndexChanged.connect(self.update_values)
         self.order.currentIndexChanged.connect(self.update_values)
@@ -135,11 +134,7 @@ class Toolbox(QWidget):
             self.register.setVisible(self.size<=8)
             if self.size<=8:
                 self.register.load(int.from_bytes(data,self.endian),8*self.size)
-            checks=('Sum8','XOR8','CRC16-MODBUS','CRC16-CCITT')
-            lines=['     '.join(f'{k}  {self.values[k]}' for k in checks)]
-            lines.extend(f'{k:<12} {v}' for k,v in self.values.items()
-                         if k not in checks and k not in ('Unsigned','Signed'))
-            self.output.setPlainText('\n'.join(lines))
+            self.output.display(self.values, self.size)
         except (ValueError,OverflowError,struct.error) as exc:
             self.register.hide()
-            self.output.setPlainText(str(exc))
+            self.output.display({}, error=str(exc))
