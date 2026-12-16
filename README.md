@@ -16,6 +16,14 @@
 
 *The screenshots use simulated traffic in the v0.9.0 application. Frame 5 fails its checksum. Frames 6 and 7 decode successfully.*
 
+## 0.9.6 recording, export and replay
+
+1. Choose **Logs → Record JSONL** and select a new file. Recording replaces the current automatic log. Choose **Stop logging** or disconnect the last port to finish. Automatic logging resumes on the next connection according to your settings.
+2. **Logs → Export recent RX/TX (all ports)** saves up to 10,000 recent events or 4 MiB of raw data, whichever limit comes first. It includes all ports regardless of monitor filters. Clearing the monitor clears this buffer and preserves saved files.
+3. **Logs → Import and replay** starts offline playback of one JSONL file. Open rotated parts individually. Choose TXT for reading and JSONL for replay.
+
+**Help** opens the project on GitHub.
+
 ## 0.9.5 register calculator
 
 Each checksum and conversion has its own copy button. For more than eight bytes, HEX, UTF-8, Bits and C array expand into independently scrollable views.
@@ -117,7 +125,7 @@ flowchart LR
     F --> H["Log writer"] --> I["TXT / JSONL"]
 ```
 
-- **Capture** — Choose **File → Log settings** for TXT or JSONL. JSONL preserves the original bytes in `raw_hex` with the port, direction, and timestamp. Files roll over at 100 MiB by default. Review old logs before confirming deletion.
+- **Capture** — Choose **Logs → Log settings** for TXT or JSONL. JSONL preserves the original bytes in `raw_hex` with the port, direction, and timestamp. Files roll over at 100 MiB by default. Review old logs before confirming deletion.
 - **Backpressure** — Each port accepts up to 512 queued writes or 1 MiB, whichever comes first. View queues and the log writer have separate limits. Check skipped-byte and logging warnings before relying on a capture.
 - **Profiles** — Save port settings, commands, rules, and the protocol layout together. Version 0.9 imports legacy settings on first use and writes `%USERPROFILE%\.embedded_serial_studio\settings-0.9.json`. Review profiles and captures for sensitive data before sharing.
 
@@ -141,7 +149,7 @@ python main.py --self-test
 .\build.ps1
 ```
 
-The build script writes to `dist\v0.9.5\EmbeddedSerialStudio\`. The smoke test decodes a generated frame in a temporary configuration.
+The build script writes to `dist\v0.9.6\EmbeddedSerialStudio\`. The smoke test decodes a generated frame in a temporary configuration.
 
 **[v0.9.0 validation](https://github.com/ShizukuWhite/embedded-serial-studio/releases/tag/v0.9.0)** — 218 automated tests passed. A simulated 10-second input at the 921600-baud 8N1 equivalent delivered 115,200 eight-byte frames. The inspector decoded all frames and the JSONL capture matched all 921,600 bytes. This test bypassed the physical USB–serial adapter. Multi-device hot-plug and long-duration throughput remain unverified.
 

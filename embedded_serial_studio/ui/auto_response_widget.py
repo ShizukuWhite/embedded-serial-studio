@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
+from .table_editors import fit_editors
 from PySide6.QtWidgets import (
     QAbstractItemView, QCheckBox, QComboBox, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLabel,
     QLineEdit, QPushButton, QSpinBox, QTableWidget, QTableWidgetItem,
@@ -71,10 +72,11 @@ class AutoResponseWidget(QWidget):
         self.table = QTableWidget(0, 11)
         self.table.setHorizontalHeaderLabels(["ON", "Name", "Type", "Match", "Response", "Format", "Delay", "Encoding", "Cooldown", "Count", "Status"])
         self.table.setSelectionBehavior(QAbstractItemView.SelectRows); self.table.setAlternatingRowColors(True)
-        self.table.setShowGrid(False); self.table.verticalHeader().setVisible(False); self.table.verticalHeader().setDefaultSectionSize(36)
+        self.table.setShowGrid(False); self.table.verticalHeader().setVisible(False)
+        fit_editors(self.table)
         header = self.table.horizontalHeader(); header.setMinimumSectionSize(54)
-        header.setSectionResizeMode(QHeaderView.Interactive); header.setSectionResizeMode(3, QHeaderView.Stretch); header.setSectionResizeMode(4, QHeaderView.Stretch)
-        for column, width in {0: 54, 1: 130, 2: 115, 5: 96, 6: 94, 7: 105, 8: 94, 9: 70, 10: 105}.items():
+        header.setSectionResizeMode(QHeaderView.Interactive); self.table.setColumnWidth(3, 154); self.table.setColumnWidth(4, 154)
+        for column, width in {0: 54, 1: 130, 2: 134, 5: 110, 6: 122, 7: 120, 8: 112, 9: 70, 10: 105}.items():
             self.table.setColumnWidth(column, width)
         layout = QVBoxLayout(self); layout.setContentsMargins(12, 12, 12, 12); layout.setSpacing(10)
         layout.addWidget(engine_card); layout.addLayout(actions); layout.addWidget(self.table)

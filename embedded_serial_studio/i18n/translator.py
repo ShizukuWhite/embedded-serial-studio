@@ -135,6 +135,17 @@ ZH.update({"All bits":"全部位","Set 0":"置零","Set 1":"置一","Invert":"�
 
 ZH.update({"Apply value":"赋值","Copy mask":"复制掩码"})
 
+ZH.update({
+    "&Help": "帮助(&H)", "&Logs": "日志(&L)", "Record JSONL…": "开始录制 JSONL…",
+    "Stop logging": "停止录制", "Export recent RX/TX (all ports)…": "导出近期收发（全部串口）…",
+    "Import and replay…": "导入并回放…", "Choose a new .jsonl file": "请选择新的 .jsonl 文件名",
+    "Recording to {path}": "正在录制到 {path}", "Log saved to {path}": "日志已保存到 {path}",
+    "No recent RX/TX data": "暂无可导出的收发数据", "Use .jsonl or .txt": "请使用 .jsonl 或 .txt 后缀",
+    "Choose a new file name": "请选择其它文件名",
+    "Export all ports · {count} records": "导出全部串口 · 最近 {count} 条收发记录",
+    "Exported {count} records to {path}": "已导出 {count} 条记录到 {path}",
+})
+
 class Translator(QObject):
     language_changed = Signal(str)
 

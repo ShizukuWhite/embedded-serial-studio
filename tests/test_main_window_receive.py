@@ -9,6 +9,7 @@ from unittest.mock import Mock, call, patch
 from PySide6.QtWidgets import QApplication
 
 from embedded_serial_studio.models import Counters, MessageDirection, SerialMessage
+from embedded_serial_studio.ui.capture import RecentTraffic
 from embedded_serial_studio.ui.main_window import MainWindow
 from embedded_serial_studio.ui.receive_batcher import ReceiveBatcher
 from embedded_serial_studio.ui.terminal_widget import TerminalWidget
@@ -65,6 +66,7 @@ class ReceiveHarness:
         self.logger = SimpleNamespace(
             write=Mock(return_value=True), stop=Mock(), rejected_counts=(0, 0),
             last_error_detail="")
+        self.recent = RecentTraffic()
         self._receive_batcher = ReceiveBatcher(max_batch_bytes)
         self._update_counters = Mock()
         self._update_log_failure_status = Mock()

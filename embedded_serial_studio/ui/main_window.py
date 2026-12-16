@@ -34,6 +34,7 @@ from .terminal_widget import TerminalWidget
 from embedded_serial_studio.response.framing import Framer
 from .frame_inspector import FrameInspector
 from .replay import Replay
+from .capture import RecentTraffic, export_recent
 from .toolbox import Toolbox
 from .rtu import Rtu
 from . import log_options
@@ -43,7 +44,7 @@ from .receive_batcher import ReceiveBatcher
 class MainWindow(QMainWindow):
     def __init__(self, config_manager: ConfigManager | None = None) -> None:
         super().__init__()
-        self.setWindowTitle("Embedded Serial Studio   ·   0.9.5")
+        self.setWindowTitle("Embedded Serial Studio   ·   0.9.6")
         self.resize(1100, 720)
         self.config_manager = config_manager or ConfigManager()
         self.settings = self.config_manager.load()
@@ -61,6 +62,7 @@ class MainWindow(QMainWindow):
         self._available_ports: list[PortInfo] = []
         self._syncing_source = False
         self.logger = LogManager()
+        self.recent = RecentTraffic()
         self.counters = Counters()
         self._receive_batcher = ReceiveBatcher()
         self._decode_warning_keys: set[tuple[str, str]] = set()
@@ -139,6 +141,7 @@ class MainWindow(QMainWindow):
         self.oscilloscope.processing_error.connect(
             lambda error: self._report_receive_batch_error("oscilloscope", error))
         self.terminal.clear_requested.connect(self._flush_pending_before_monitor_clear)
+        self.terminal.clear_requested.connect(self.recent.clear)
         self.logger.error_occurred.connect(self._on_log_error)
         self._receive_timer.start()
         self._plot_counters_timer.start()
@@ -155,9 +158,9 @@ class MainWindow(QMainWindow):
         self.save_profile_action = QAction("Save Profile…", self); self.save_profile_action.triggered.connect(self._save_profile)
         self.load_profile_action = QAction("Load Profile…", self); self.load_profile_action.triggered.connect(self._load_profile)
         self.save_log_action = QAction("Select Log File…", self); self.save_log_action.setShortcut(QKeySequence.Save); self.save_log_action.triggered.connect(self._select_log)
-        self.file_menu.addAction("Open log folder",self._open_log_folder)
-        self.file_menu.addAction("Log settings",lambda: log_options.configure(self))
         self.quit_action = QAction("Exit", self); self.quit_action.triggered.connect(self.close)
+        self.file_menu.addAction("Open log folder", self._open_log_folder)
+        self.file_menu.addAction("Log settings", lambda: log_options.configure(self))
         self.file_menu.addActions([self.save_profile_action, self.load_profile_action, self.save_log_action]); self.file_menu.addSeparator(); self.file_menu.addAction(self.quit_action)
         self.serial_menu = self.menuBar().addMenu("&Serial")
         self.toggle_action = QAction("Open / Close", self); self.toggle_action.setShortcut("Ctrl+O"); self.toggle_action.triggered.connect(self._toggle_selected_serial)
@@ -166,10 +169,21 @@ class MainWindow(QMainWindow):
         self.serial_menu.addActions([self.toggle_action, self.clear_action, self.find_action])
         self.cancel_tx = self.serial_menu.addAction("Cancel queued TX")
         self.cancel_tx.triggered.connect(self._cancel_tx)
+        self.log_menu = self.menuBar().addMenu("&Logs")
+        self.log_menu.addAction("Record JSONL…", self._record_jsonl)
+        self.stop_recording = self.log_menu.addAction("Stop logging", self._stop_log)
+        self.log_menu.aboutToShow.connect(lambda: self.stop_recording.setEnabled(self.logger.path is not None))
+        self.log_menu.addAction("Export recent RX/TX (all ports)…", lambda: export_recent(self))
+        self.log_menu.addAction("Import and replay…", self._import_log)
+        self.log_menu.addSeparator()
+        self.log_menu.addAction("Open log folder", self._open_log_folder)
+        self.log_menu.addAction("Log settings", lambda: log_options.configure(self))
         self.settings_menu = self.menuBar().addMenu("&Settings"); self.language_menu = self.settings_menu.addMenu("Language")
         self.english_action = QAction("English", self, checkable=True); self.chinese_action = QAction("简体中文", self, checkable=True)
         self.english_action.triggered.connect(lambda: self.translator.set_language("en")); self.chinese_action.triggered.connect(lambda: self.translator.set_language("zh_CN"))
         self.language_menu.addActions([self.english_action, self.chinese_action])
+        self.help_action = self.menuBar().addAction("&Help", self._open_help)
+        self.help_action.setToolTip("GitHub · Embedded Serial Studio")
         for number in range(1, 13):
             action = QAction(f"Multi Send F{number}", self); action.setShortcut(f"F{number}")
             action.triggered.connect(lambda _checked=False, key=f"F{number}": self.multi_send.trigger_shortcut(key))
@@ -705,6 +719,7 @@ class MainWindow(QMainWindow):
                 self._report_receive_batch_error("terminal", exc)
 
         for message in messages:
+            self.recent.append(message)
             try:
                 if not self.logger.write(message):
                     self._update_log_failure_status()
@@ -1041,7 +1056,7 @@ class MainWindow(QMainWindow):
     def _open_log_folder(self):
         from PySide6.QtCore import QUrl
         from PySide6.QtGui import QDesktopServices
-        path = self.logger.path
+        path = self.logger.path or self.logger.volume_info[0]
         folder = path.parent if path else self.config_manager.config_dir/"logs"
         try:
             folder.mkdir(exist_ok=True,parents=True)
@@ -1059,7 +1074,7 @@ class MainWindow(QMainWindow):
             parts.append(f"TX Q {pending} B")
         low = active and free is not None and free < 512*1048576
         if active:
-            parts.append(f"LOG {size/1048576:.2f} MiB")
+            parts.append(f"LOG {path.suffix[1:].upper()} {size/1048576:.2f} MiB")
             if low:
                 parts.append(self.translator.text("Low disk space"))
         self.storage_status.setText("   ".join(parts))
@@ -1095,6 +1110,45 @@ class MainWindow(QMainWindow):
         if value >= 1024 * 1024: return f"{value / (1024 * 1024):.2f} MB/s"
         if value >= 1024: return f"{value / 1024:.2f} KB/s"
         return f"{value:.0f} B/s"
+
+    def _open_help(self):
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+        url = "https://github.com/ShizukuWhite/embedded-serial-studio"
+        if not QDesktopServices.openUrl(QUrl(url)):
+            QMessageBox.information(self, "GitHub", url)
+
+    def _record_jsonl(self):
+        tr = self.translator.text
+        name, _ = QFileDialog.getSaveFileName(
+            self, tr("Record JSONL…"), datetime.now().strftime("capture_%Y%m%d_%H%M%S.jsonl"),
+            tr("Raw Bytes JSON Lines (*.jsonl)"))
+        if not name:
+            return
+        path = Path(name)
+        if not path.suffix:
+            path = path.with_suffix(".jsonl")
+        if path.suffix.lower() != ".jsonl" or path.exists():
+            QMessageBox.warning(self, tr("Logging"), tr("Choose a new .jsonl file"))
+            return
+        self._flush_pending_messages()
+        self.logger.start(path, LogFormat.RAW_JSONL)
+        self.statusBar().showMessage(tr("Recording to {path}", path=path), 8000)
+
+    def _stop_log(self):
+        self._flush_pending_messages()
+        path = self.logger.path
+        if self.logger.stop(wait=True):
+            self.statusBar().showMessage(self.translator.text("Log saved to {path}", path=path), 8000)
+        else:
+            QMessageBox.warning(self, self.translator.text("Logging"), self.logger.last_error_detail)
+
+    def _import_log(self):
+        name, _ = QFileDialog.getOpenFileName(self, self.translator.text("Import and replay…"),
+                                              "", "JSON Lines (*.jsonl)")
+        if name:
+            self.tabs.setCurrentWidget(self.replay)
+            self.replay.load(Path(name))
 
     def _select_log(self) -> None:
         text_filter = self.translator.text("Text Log (*.txt)")

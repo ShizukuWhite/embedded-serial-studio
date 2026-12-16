@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from PySide6.QtCore import Signal
 from PySide6.QtGui import QColor
+from .table_editors import fit_editors
 from PySide6.QtWidgets import (
     QComboBox, QDoubleSpinBox, QFormLayout, QGroupBox, QHBoxLayout, QHeaderView,
     QLabel, QLineEdit, QPushButton, QSpinBox, QTableWidget, QTableWidgetItem,
@@ -31,6 +32,10 @@ class ProtocolDesignerWidget(QWidget):
         form.addRow("Checksum", self.checksum); form.addRow("Checksum scope", self.checksum_scope); form.addRow("Maximum payload", self.max_payload)
         frame_box = QGroupBox("Frame"); frame_box.setLayout(form)
         self.fields = QTableWidget(0, 5); self.fields.setHorizontalHeaderLabels(["Name", "Type", "Scale", "Offset", "Labels (0=Off,1=On)"]); self.fields.setColumnWidth(4,170)
+        fit_editors(self.fields)
+        self.fields.horizontalHeader().setMinimumSectionSize(100)
+        for column, width in ((1, 125), (2, 158), (3, 158)):
+            self.fields.setColumnWidth(column, width)
         self.fields.horizontalHeader().setSectionResizeMode(0, QHeaderView.Stretch)
         add = QPushButton("Add Field"); remove = QPushButton("Remove Selected"); apply = QPushButton("Validate & Apply")
         bar = QHBoxLayout(); bar.addWidget(add); bar.addWidget(remove); bar.addStretch(); bar.addWidget(apply)
