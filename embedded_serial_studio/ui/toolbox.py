@@ -1,8 +1,11 @@
 """Offline conversions. All output describes the same byte sequence."""
+from PySide6.QtGui import QShortcut,QKeySequence
+from PySide6.QtCore import Qt
+from .word_panel import WordPanel
 import re
 import struct
 from PySide6.QtWidgets import (QWidget,QComboBox,QPlainTextEdit,QPushButton,QVBoxLayout,
-    QHBoxLayout,QLabel,QApplication,QCheckBox,QGridLayout)
+    QHBoxLayout,QLabel,QApplication)
 from embedded_serial_studio.protocol.checksums import calculate
 
 
@@ -26,7 +29,7 @@ def unpack_input(mode,text,endian):
 
 
 def describe(data,order):
-    result={'HEX':data.hex(' ').upper(),'UTF-8':repr(data.decode(errors='replace')),
+    result={'HEX':data.hex(' ').upper(),'UTF-8':repr(data.decode(errors='backslashreplace')),
             'Bits':' '.join(f'{x:08b}' for x in data),
             'C array':'uint8_t data[] = { '+', '.join(f'0x{x:02X}' for x in data)+' };'}
     if len(data)<=8:
@@ -59,19 +62,27 @@ class Toolbox(QWidget):
             button.clicked.connect(lambda _, k=key:self.copy(k))
             top.addWidget(button)
         self.input=QPlainTextEdit('00 00 80 3F')
-        self.input.setMaximumHeight(110)
+        self.input.setFixedHeight(53)
+        self.input.setStyleSheet("font: 12pt Consolas")
         layout.addWidget(self.input)
-        self.register=QWidget()
-        grid=QGridLayout(self.register)
-        self.bits=[]
-        for bit in range(32):
-            box=QCheckBox(str(bit))
-            box.clicked.connect(self.change_bits)
-            grid.addWidget(box,(31-bit)//8,7-bit%8)
-            self.bits.append(box)
+        self.register=WordPanel()
+        self.register.commit.connect(self.change_bits)
+        self.history=[]
+        self.future=[]
+        self.applying=False
+        for label,seq,src,dst in [('Undo','Ctrl+Z',self.history,self.future),
+                                  ('Redo','Ctrl+Y',self.future,self.history)]:
+            button=QPushButton(label)
+            button.clicked.connect(lambda _,a=src,b=dst:self.restore(a,b))
+            self.register.shift.addWidget(button)
+            shortcut=QShortcut(QKeySequence(seq),self.register)
+            shortcut.setContext(Qt.WidgetWithChildrenShortcut)
+            shortcut.activated.connect(lambda a=src,b=dst:self.restore(a,b))
         layout.addWidget(self.register)
         self.output=QPlainTextEdit(readOnly=True)
-        layout.addWidget(self.output)
+        self.output.setMinimumHeight(95)
+        self.output.setStyleSheet("font: 10pt Consolas; color:#c0cde4; background:#151a27; padding:8px")
+        layout.addWidget(self.output,1)
         self.mode.currentIndexChanged.connect(self.update_values)
         self.order.currentIndexChanged.connect(self.update_values)
         self.input.textChanged.connect(self.update_values)
@@ -81,32 +92,54 @@ class Toolbox(QWidget):
         if self.values:
             QApplication.clipboard().setText(self.values[key])
 
-    def change_bits(self):
-        value=sum(1<<i for i,b in enumerate(self.bits) if b.isChecked())
-        raw=value.to_bytes(self.size,self.endian)
-        self.mode.setCurrentIndex(0)
-        self.input.setPlainText(raw.hex(' ').upper())
+    def snapshot(self):
+        return self.mode.currentIndex(),self.input.toPlainText()
+
+    def restore(self,src,dst):
+        if src:
+            dst.append(self.snapshot())
+            self.replace(*src.pop())
+
+    def replace(self,index,text):
+        self.applying=True
+        self.mode.blockSignals(True)
+        self.mode.setCurrentIndex(index)
+        self.mode.blockSignals(False)
+        self.input.setPlainText(text)
+        self.applying=False
+
+    def change_bits(self,value):
+        self.history.append(self.snapshot())
+        del self.history[:-100]
+        self.future.clear()
+        self.replace(0,value.to_bytes(self.size,self.endian).hex(' ').upper())
 
     def update_values(self):
         self.values={}
+        if not self.applying:
+            self.history.clear()
+            self.future.clear()
+            self.register.strip.select()
         self.endian=('little','big')[self.order.currentIndex()]
-        self.register.hide()
         try:
             text=self.input.toPlainText()
             if len(text)>65536:
                 raise ValueError('Input exceeds 64 KiB')
             data=unpack_input(self.mode.currentText(),text,self.endian)
             if not data:
+                self.register.hide()
                 self.output.clear()
                 return
             self.values=describe(data,self.endian)
             self.size=len(data)
-            if len(data)<=4:
-                value=int.from_bytes(data,self.endian)
-                for i,b in enumerate(self.bits):
-                    b.setEnabled(i<8*len(data))
-                    b.setChecked(bool(value & (1<<i)))
-                self.register.show()
-            self.output.setPlainText('\n\n'.join(f'{k}    {v}' for k,v in self.values.items()))
+            self.register.setVisible(self.size<=8)
+            if self.size<=8:
+                self.register.load(int.from_bytes(data,self.endian),8*self.size)
+            checks=('Sum8','XOR8','CRC16-MODBUS','CRC16-CCITT')
+            lines=['     '.join(f'{k}  {self.values[k]}' for k in checks)]
+            lines.extend(f'{k:<12} {v}' for k,v in self.values.items()
+                         if k not in checks and k not in ('Unsigned','Signed'))
+            self.output.setPlainText('\n'.join(lines))
         except (ValueError,OverflowError,struct.error) as exc:
+            self.register.hide()
             self.output.setPlainText(str(exc))

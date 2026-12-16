@@ -43,7 +43,7 @@ from .receive_batcher import ReceiveBatcher
 class MainWindow(QMainWindow):
     def __init__(self, config_manager: ConfigManager | None = None) -> None:
         super().__init__()
-        self.setWindowTitle("Embedded Serial Studio   ·   0.9.3")
+        self.setWindowTitle("Embedded Serial Studio   ·   0.9.4")
         self.resize(1100, 720)
         self.config_manager = config_manager or ConfigManager()
         self.settings = self.config_manager.load()

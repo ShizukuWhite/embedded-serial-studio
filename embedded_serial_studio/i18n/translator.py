@@ -127,6 +127,14 @@ ZH.update({"Toolbox":"工具箱","Copy C array":"复制 C 数组","Copy Bits":"�
 
 ZH.update({"Unit ID":"站号","Address":"地址","Write values":"写入值","Timeout (ms)":"超时 (ms)","Interval (ms)":"间隔 (ms)","Send once":"单次发送","Poll reads":"轮询读取","Reset stats":"清除统计","Simulate read":"模拟读取","Stop":"停止","Preview":"预览","Check port and request":"请检查端口和请求","Write registers?":"确认写入寄存器？","Waiting for response":"等待响应","Send rejected":"发送被拒绝","Stopped":"已停止","Timeout":"超时","Select 03 or 04":"请选择 03 或 04","Address / +i":"地址 / 相对序号"})
 
+ZH.update({"All bits":"全部位","Set 0":"置零","Set 1":"置一","Invert":"取反",
+"Undo":"撤销","Redo":"重做","Word shift":"整字移位","<<  SHL":"<< 左移","SHR  >>":"右移 >>",
+"ROL":"循环左移","ROR":"循环右移",
+"Click to flip · Drag to select · 0 / 1 to set · Space to invert · Esc for all":
+"单击翻转  ·  拖动选择位段  ·  方向键移动  ·  Shift 扩选  ·  0 / 1 赋值  ·  空格取反  ·  Esc 全选"})
+
+ZH.update({"Apply value":"赋值","Copy mask":"复制掩码"})
+
 class Translator(QObject):
     language_changed = Signal(str)
 

@@ -16,6 +16,12 @@
 
 *The screenshots use simulated traffic in the v0.9.0 application. Frame 5 fails its checksum. Frames 6 and 7 decode successfully.*
 
+## 0.9.4 register calculator
+
+Enter `AD 42 A1 3F` as little-endian HEX to inspect `0x3FA142AD`. Click a bit to toggle it or drag from 15 to 8 to select the field. Its value is 66 and its mask is `0x0000FF00`. Enter `0x55` in the field editor and press Enter to get `0x3FA155AD`.
+
+Use Shift + arrows to extend a selection, 0 or 1 to fill it, Space to invert, and Esc to select the word. Logical shifts zero-fill. Rotations wrap. Both operate on the entire 1–8 byte word. Editing switches the input to HEX and supports undo and redo. These operations stay local.
+
 ## 0.9.3 preview
 
 [Download the 0.9.3 Windows x64 prerelease](https://github.com/ShizukuWhite/embedded-serial-studio/releases/tag/v0.9.3) · [Stable 0.9.0](https://github.com/ShizukuWhite/embedded-serial-studio/releases/tag/v0.9.0)
@@ -133,7 +139,7 @@ python main.py --self-test
 .\build.ps1
 ```
 
-The build script writes to `dist\v0.9.3\EmbeddedSerialStudio\`. The smoke test decodes a generated frame in a temporary configuration.
+The build script writes to `dist\v0.9.4\EmbeddedSerialStudio\`. The smoke test decodes a generated frame in a temporary configuration.
 
 **[v0.9.0 validation](https://github.com/ShizukuWhite/embedded-serial-studio/releases/tag/v0.9.0)** — 218 automated tests passed. A simulated 10-second input at the 921600-baud 8N1 equivalent delivered 115,200 eight-byte frames. The inspector decoded all frames and the JSONL capture matched all 921,600 bytes. This test bypassed the physical USB–serial adapter. Multi-device hot-plug and long-duration throughput remain unverified.
 

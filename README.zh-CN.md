@@ -16,6 +16,17 @@
 
 *截图来自 v0.9.0 实际界面，使用模拟串口数据。第 5 帧校验失败，后续两帧成功解析。*
 
+## 0.9.4 寄存器计算器
+
+![连续位视图，高亮选中 15 到 8 位，显示掩码和移位操作](docs/toolbox-zh.png)
+
+1. 打开工具箱，选择 HEX 和 Little Endian，输入 `AD 42 A1 3F`。原始字节按输入顺序排列，寄存器按高位在左显示为 `0x3FA142AD`。
+2. 从 15 拖到 8，选区值为 66，掩码为 `0x0000FF00`。输入 `0x55` 并按 Enter，结果为 `0x3FA155AD`。超出选区范围的值会被拒绝。
+3. 单击翻转一位，方向键移动，Shift 加方向键扩选，按 0、1 或空格分别清零、置一、取反。Esc 恢复整字选择。
+4. 左移、右移、循环左移和循环右移始终作用于整个字。普通移位补零，超出字宽的位会丢弃。支持 1 至 8 字节，按输入长度保留字宽。位操作后输入切换为 HEX，可用撤销和重做恢复。
+
+这些计算仅在本机进行，不会修改设备寄存器。要通过串口读设备，参见 [Modbus RTU 示例](docs/guide.zh-CN.md#modbus-rtu)。
+
 ## 0.9.3 功能预览
 
 [下载 0.9.3 Windows x64 预发布版](https://github.com/ShizukuWhite/embedded-serial-studio/releases/tag/v0.9.3) · [稳定版 0.9.0](https://github.com/ShizukuWhite/embedded-serial-studio/releases/tag/v0.9.0)
@@ -135,7 +146,7 @@ python main.py --self-test
 .\build.ps1
 ```
 
-构建产物位于 `dist\v0.9.3\EmbeddedSerialStudio\`。`--self-test` 使用临时配置启动窗口并解析一帧示例数据。
+构建产物位于 `dist\v0.9.4\EmbeddedSerialStudio\`。`--self-test` 使用临时配置启动窗口并解析一帧示例数据。
 
 **[v0.9.0 验证记录](https://github.com/ShizukuWhite/embedded-serial-studio/releases/tag/v0.9.0)**　218 项自动化测试通过。按 921600 波特、8N1 等效速率模拟输入 10 秒，共 115,200 个 8 字节帧，协议帧页面全部解析，JSONL 回读的 921,600 字节与输入逐字节一致。模拟数据未经过 USB 转串口硬件，多设备实物热插拔和长时间吞吐仍待验证。
 

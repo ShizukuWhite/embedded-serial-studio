@@ -145,5 +145,8 @@ class WindowTests(unittest.TestCase):
 
     def test_bit_editor(self):
         tool=self.w.toolbox
-        tool.bits[0].click()
+        from PySide6.QtCore import Qt
+        self.w.tabs.setCurrentWidget(tool)
+        strip=tool.register.strip
+        QTest.mouseClick(strip,Qt.LeftButton,pos=strip.cell(0).center().toPoint())
         self.assertEqual(tool.input.toPlainText(),'01 00 80 3F')
