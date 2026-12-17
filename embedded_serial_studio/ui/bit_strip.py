@@ -1,4 +1,5 @@
 """One keyboard-accessible canvas for a fixed-width word, MSB first."""
+from . import theme
 from PySide6.QtCore import Qt, QRectF, Signal
 from PySide6.QtGui import QPainter, QColor, QFont, QPen
 from PySide6.QtWidgets import QWidget
@@ -107,28 +108,28 @@ class BitStrip(QWidget):
     def paintEvent(self,event):
         p=QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        p.setBrush(QColor('#121723'))
-        p.setPen(QColor('#536f96' if self.hasFocus() else '#343e54'))
+        p.setBrush(QColor(theme.tone('input')))
+        p.setPen(QColor(theme.tone('accent') if self.hasFocus() else theme.tone('line')))
         p.drawRoundedRect(QRectF(self.rect()).adjusted(1,1,-1,-1),10,10)
         a,b=self.span
         for i in range(self.width_bits):
             rect=self.cell(i)
             selected=self.anchor is not None and a<=i<=b
             if selected or i==self.hover:
-                p.fillRect(rect,QColor('#284974' if selected else '#28334a'))
+                p.fillRect(rect,QColor(theme.tone('tint') if selected else theme.tone('hover')))
             if i%4==3 and i%16!=self.cols-1 and i+1<self.width_bits:
-                p.fillRect(QRectF(rect.left()-6,rect.top()+7,1,36),QColor('#364258'))
+                p.fillRect(QRectF(rect.left()-6,rect.top()+7,1,36),QColor(theme.tone('line')))
             font=QFont('Consolas')
             font.setPixelSize(12)
             p.setFont(font)
-            p.setPen(QColor('#ccdfff' if selected else '#8d9bb6'))
+            p.setPen(QColor(theme.tone('text') if selected else theme.tone('muted')))
             p.drawText(rect.adjusted(0,0,0,-32),Qt.AlignCenter,str(i))
             on=self.value & (1<<i)
             font.setPixelSize(23)
             font.setBold(bool(on))
             p.setFont(font)
-            p.setPen(QColor('#71e2ca' if on else '#e2edff' if selected else '#8290a9'))
+            p.setPen(QColor(theme.tone('accent') if on else theme.tone('text') if selected else theme.tone('muted')))
             p.drawText(rect.adjusted(0,15,0,-2),Qt.AlignCenter,'1' if on else '0')
             if selected:
-                p.fillRect(QRectF(rect.left(),rect.bottom()-2,rect.width(),2),QColor('#80afff'))
+                p.fillRect(QRectF(rect.left(),rect.bottom()-2,rect.width(),2),QColor(theme.tone('accent')))
         p.end()

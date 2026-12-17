@@ -3,6 +3,7 @@ from collections import deque
 import struct
 from datetime import datetime
 
+from . import theme
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QFontDatabase
 from PySide6.QtWidgets import (QWidget,QLabel,QPushButton,QLineEdit,QCheckBox,
@@ -57,7 +58,7 @@ class FrameInspector(QWidget):
         self.source_name = ""
         self.title = QLabel()
         self.title.setTextFormat(Qt.PlainText)
-        self.title.setStyleSheet('color:#81d4fa;font-weight:600')
+        theme.local(self.title, 'color:@accent;font-weight:600')
         self.live = QCheckBox('Live RX')
         self.live.setChecked(True)
         self.follow = QCheckBox('Follow latest')
@@ -83,7 +84,7 @@ class FrameInspector(QWidget):
         self.bits = QLineEdit()
         self.bits.setReadOnly(True)
         self.bits.setFont(self.hexview.font())
-        self.bits.setStyleSheet('color:#8bd5ca')
+        theme.local(self.bits, 'color:@accent')
         copy = QPushButton('Copy HEX')
         layout=QVBoxLayout(self)
         def row(*items):
@@ -96,7 +97,7 @@ class FrameInspector(QWidget):
             layout.addLayout(bar)
         self.guide = QLabel("Frames follow the binary layout applied in Protocol. Use Validate & Apply after edits. Live RX shares the Data Plot port. Try Example or paste HEX offline.")
         self.guide.setWordWrap(True)
-        self.guide.setStyleSheet("color:#b7d4ff; background:#212b40; padding:8px; border-radius:6px")
+        theme.local(self.guide, "color:@blue; background:@info; padding:8px; border-radius:6px")
         self.edit_protocol = QPushButton("Edit protocol")
         self.edit_protocol.setMaximumWidth(145)
         row(self.guide, self.edit_protocol)
@@ -278,7 +279,7 @@ class FrameInspector(QWidget):
                     t.setItem(i,j,item)
                 item.setText(value)
                 if j==3:
-                    item.setForeground(QColor('#a6da95' if status=='OK' else '#ed8796'))
+                    theme.foreground(item, 'green' if status=='OK' else 'red')
         t.setCurrentCell(index,0)
         t.setUpdatesEnabled(True)
         t.blockSignals(False)
@@ -311,7 +312,7 @@ class FrameInspector(QWidget):
             for j,v in enumerate((name,str(a),kind,chunk.hex(' ').upper(),value)):
                 item=QTableWidgetItem(v)
                 if bad or changed:
-                    item.setForeground(QColor('#ed8796' if bad else '#eed49f'))
+                    theme.foreground(item, 'red' if bad else 'amber')
                 if name==self.trx('Checksum'):
                     item.setToolTip(self.trx('Received / expected'))
                 t.setItem(i,j,item)
@@ -328,7 +329,7 @@ class FrameInspector(QWidget):
         parts=['…'] if lo else []
         for i in range(lo,hi):
             changed=i<len(self.prev) and self.raw[i]!=self.prev[i]
-            style='background-color:#0969ad;color:white' if a<=i<b else ('color:#eed49f' if changed else 'color:#93a8bc')
+            style='background-color:#0969ad;color:white' if a<=i<b else 'color:'+theme.tone('amber' if changed else 'muted')
             parts.append(f'<span style="{style}">{self.raw[i]:02X}</span>')
         if hi<len(self.raw):
             parts.append('…')

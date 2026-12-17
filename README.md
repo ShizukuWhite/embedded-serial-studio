@@ -16,6 +16,15 @@
 
 *The screenshots use simulated traffic in the v0.9.0 application. Frame 5 fails its checksum. Frames 6 and 7 decode successfully.*
 
+## 1.0.0 Preview 1
+
+Open **Settings → Preferences** (Ctrl+,) or the gear button to preview Light, Dark or System. The default follows Windows. Cancel restores the previous font and theme. Use Ctrl+Shift+F for full screen. On smaller windows the panel icon beside the ESS logo opens the connections drawer.
+
+This preview reads the 0.9 settings on first launch and saves its own settings in `%USERPROFILE%\.embedded_serial_studio\settings-1.0-preview.json`. Earlier screenshots below show 0.9.
+
+![Light monitor preview with simulated traffic](docs/preview-light.png)
+![Dark monitor preview with simulated traffic](docs/preview-dark.png)
+
 ## 0.9.7 rule editor and monitor preferences
 
 Select an Auto Response row to edit the pattern, reply, encoding and timing. The editor moves to the right on wide windows. Press Enter or leave a text field to commit changes.
@@ -157,7 +166,7 @@ python main.py --self-test
 .\build.ps1
 ```
 
-The build script writes to `dist\v0.9.8\EmbeddedSerialStudio\`. The smoke test decodes a generated frame in a temporary configuration.
+The build script writes to `dist\v1.0.0-preview.1\EmbeddedSerialStudio\`. The smoke test decodes a generated frame in a temporary configuration.
 
 **[v0.9.0 validation](https://github.com/ShizukuWhite/embedded-serial-studio/releases/tag/v0.9.0)** — 218 automated tests passed. A simulated 10-second input at the 921600-baud 8N1 equivalent delivered 115,200 eight-byte frames. The inspector decoded all frames and the JSONL capture matched all 921,600 bytes. This test bypassed the physical USB–serial adapter. Multi-device hot-plug and long-duration throughput remain unverified.
 

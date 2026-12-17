@@ -1,4 +1,5 @@
 """Register operations use the numeric word, independently of wire order."""
+from . import theme
 from PySide6.QtCore import Signal, Qt
 from PySide6.QtWidgets import QWidget,QVBoxLayout,QHBoxLayout,QLabel,QPushButton,QSpinBox,QLineEdit,QApplication
 from .bit_strip import BitStrip
@@ -34,9 +35,9 @@ class WordPanel(QWidget):
         layout.addLayout(head)
         self.hex=QLabel()
         self.hex.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        self.hex.setStyleSheet("font: bold 22pt Consolas; color:#a8caff")
+        theme.local(self.hex, "font: bold 22pt Consolas; color:@blue")
         self.info=QLabel()
-        self.info.setStyleSheet("font: 11pt Consolas;color:#b9c8df")
+        theme.local(self.info, "font: 11pt Consolas;color:@muted")
         head.addWidget(self.hex)
         head.addStretch()
         head.addWidget(self.info)
@@ -47,7 +48,7 @@ class WordPanel(QWidget):
         selection=QHBoxLayout()
         layout.addLayout(selection)
         self.field=QLabel()
-        self.field.setStyleSheet("font: 10pt Consolas;color:#88decf")
+        theme.local(self.field, "font: 10pt Consolas;color:@accent")
         selection.addWidget(self.field,1)
         self.number=QLineEdit()
         self.number.setPlaceholderText("0x42 / 66")
@@ -78,7 +79,7 @@ class WordPanel(QWidget):
                 b.setProperty('accent',True)
         shift.addStretch()
         self.hint=QLabel('Click to flip · Drag to select · 0 / 1 to set · Space to invert · Esc for all')
-        self.hint.setStyleSheet('color:#99aac3')
+        theme.local(self.hint, 'color:@muted')
         layout.addWidget(self.hint)
 
     def load(self,value,width):
@@ -98,7 +99,7 @@ class WordPanel(QWidget):
         self.field.setText(f'[{b}:{a}]  {val}  ·  {self.mask}' if b-a<32 else f'[{b}:{a}]  {self.mask}')
         self.field.setToolTip(f'UINT {val}   HEX 0x{val:X}   MASK {self.mask}')
         self.number.clear()
-        self.number.setStyleSheet("")
+        theme.local(self.number, "")
 
     def assign(self):
         s=self.strip
@@ -109,7 +110,7 @@ class WordPanel(QWidget):
             if not 0<=n<1<<(b-a+1):
                 raise ValueError
         except ValueError:
-            self.number.setStyleSheet("border:1px solid #ed8796")
+            theme.local(self.number, "border:1px solid #ed8796")
             self.number.setToolTip(f'0 … {(1<<(b-a+1))-1}')
             self.number.selectAll()
             return

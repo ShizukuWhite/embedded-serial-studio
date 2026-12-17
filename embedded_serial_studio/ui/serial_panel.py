@@ -8,7 +8,7 @@ from PySide6.QtCore import Signal
 from PySide6.QtGui import QIntValidator
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QFormLayout, QGroupBox, QHBoxLayout, QLabel, QLineEdit,
-    QPushButton, QVBoxLayout, QWidget,
+    QPushButton, QVBoxLayout, QWidget, QSizePolicy,
 )
 
 from embedded_serial_studio.serial_comm import SerialConfig
@@ -48,6 +48,7 @@ class SerialPanel(QWidget):
             self.flow_combo.addItem(option, option)
         self.flow_combo.setProperty("i18n_items", True)
         self.open_button = QPushButton("Open Port")
+        self.open_button.setProperty("accent", True)
         self._connected = False
         self._reconnecting = False
         self.clear_button = QPushButton("Clear Counters")
@@ -56,13 +57,26 @@ class SerialPanel(QWidget):
         self.rx_label = QLabel("RX: 0 B / 0 packets")
         self.tx_label = QLabel("TX: 0 B / 0 packets")
 
+        for combo in (self.port_combo, self.flow_combo, self.baud_combo, self.parity_combo):
+            combo.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Fixed)
+        self.port_combo.setMinimumContentsLength(5)
+        self.port_combo.currentTextChanged.connect(self.port_combo.setToolTip)
+        self.port_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.state_label.setObjectName("portStatus")
+        self.state_label.setWordWrap(True)
+        self.rx_label.setWordWrap(True)
+        self.tx_label.setWordWrap(True)
         port_row = QWidget(); row = QHBoxLayout(port_row); row.setContentsMargins(0, 0, 0, 0)
         row.addWidget(self.port_combo, 1); row.addWidget(self.refresh_button)
-        form = QFormLayout(); form.addRow("Port", port_row); form.addRow("Baud rate", self.baud_combo)
+        form = QFormLayout()
+        form.setContentsMargins(4, 6, 4, 6)
+        form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
+        form.addRow(port_row)
+        form.addRow("Baud rate", self.baud_combo)
         form.addRow("Data bits", self.data_combo); form.addRow("Stop bits", self.stop_combo)
         form.addRow("Parity", self.parity_combo); form.addRow("Flow control", self.flow_combo)
         group = QGroupBox("Serial Configuration"); group.setLayout(form)
-        layout = QVBoxLayout(self); layout.addWidget(self.state_label); layout.addWidget(group); layout.addWidget(self.auto_reconnect); layout.addWidget(self.open_button)
+        layout = QVBoxLayout(self); layout.setContentsMargins(6,5,6,5); layout.addWidget(self.state_label); layout.addWidget(group); layout.addWidget(self.auto_reconnect); layout.addWidget(self.open_button)
         layout.addSpacing(8); layout.addWidget(self.rx_label); layout.addWidget(self.tx_label)
         layout.addWidget(self.clear_button); layout.addStretch()
         self.refresh_button.clicked.connect(self.refresh_requested)

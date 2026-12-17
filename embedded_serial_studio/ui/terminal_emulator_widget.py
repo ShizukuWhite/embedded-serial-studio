@@ -21,6 +21,12 @@ ANSI_COLORS = {
 }
 
 
+LIGHT_ANSI = dict(zip(ANSI_COLORS.values(), (
+    "#364353", "#b72841", "#007353", "#865011", "#1849ac", "#6d429f", "#006e75", "#203344",
+    "#556b7e", "#c02a57", "#317339", "#a95110", "#145ca0", "#943972", "#09657e", "#213854"
+)))
+
+
 class TerminalScreen(QTextEdit):
     key_bytes = Signal(bytes)
     MAX_HISTORY_BLOCKS = 50_000
@@ -120,6 +126,7 @@ class TerminalEmulatorWidget(QWidget):
 
     def __init__(self) -> None:
         super().__init__()
+        self.light_screen = False
         self.screen = TerminalScreen()
         self.input_source_combo = QComboBox()
         self.local_echo = QComboBox(); self.local_echo.addItems(["Off", "On", "Auto"])
@@ -455,11 +462,22 @@ class TerminalEmulatorWidget(QWidget):
     def _qt_units(text: str) -> int:
         return len(text.encode("utf-16-le")) // 2
 
+    def refresh_colors(self):
+        from . import theme
+        light = not theme.dark()
+        if self.light_screen == light:
+            return
+        self.light_screen = light
+        self._format_cache.clear()
+        mapping = LIGHT_ANSI if light else {v:k for k,v in LIGHT_ANSI.items()}
+        theme.recolor(self.screen.document(), mapping)
+
     def _format_for_key(self, key: tuple[str, int]) -> QTextCharFormat:
         cached = self._format_cache.get(key)
         if cached is None:
             cached = QTextCharFormat()
-            cached.setForeground(QColor(key[0]))
+            color = LIGHT_ANSI.get(key[0], key[0]) if self.light_screen else key[0]
+            cached.setForeground(QColor(color))
             cached.setFontWeight(key[1])
             self._format_cache[key] = cached
         return cached
@@ -475,6 +493,8 @@ class TerminalEmulatorWidget(QWidget):
             char_format = cursor.charFormat()
             color = char_format.foreground().color()
             key = (color.name() if color.isValid() else "#cad3f5", char_format.fontWeight())
+            if self.light_screen:
+                key = (next((k for k, v in LIGHT_ANSI.items() if v == key[0]), key[0]), key[1])
             self._line_formats.append(key)
             cursor.setPosition(cursor.position() + self._qt_units(character))
         self._rendered_line_text = list(self._line_text)

@@ -37,15 +37,26 @@ from .replay import Replay
 from .capture import RecentTraffic, export_recent
 from .toolbox import Toolbox
 from .rtu import Rtu
+from . import theme
+from .preferences import Preferences
+from .navigation import Navigation
+from PySide6.QtWidgets import QApplication, QScrollArea, QFrame
 from . import log_options
 from .receive_batcher import ReceiveBatcher
+
+
+class WorkspaceTabs(QTabWidget):
+    """Hidden panels should never push the active controls off screen."""
+    def minimumSizeHint(self):
+        page = self.currentWidget()
+        return page.minimumSizeHint() if page else super().minimumSizeHint()
 
 
 class MainWindow(QMainWindow):
     def __init__(self, config_manager: ConfigManager | None = None) -> None:
         super().__init__()
-        self.setWindowTitle("Embedded Serial Studio   ·   0.9.8")
-        self.resize(1100, 720)
+        self.setWindowTitle("Embedded Serial Studio   ·   1.0.0-preview.1")
+        self.resize(1220, 790)
         self.config_manager = config_manager or ConfigManager()
         self.settings = self.config_manager.load()
         self.translator = Translator(self.settings.language)
@@ -78,7 +89,7 @@ class MainWindow(QMainWindow):
         self._gaps = {}
         self.oscilloscope = OscilloscopeWidget(self.settings.plot_capacity)
         self.protocol_designer = ProtocolDesignerWidget()
-        self.tabs = QTabWidget(); self.tabs.addTab(self.terminal, "Monitor")
+        self.tabs = WorkspaceTabs(); self.tabs.addTab(self.terminal, "Monitor")
         self.tabs.addTab(self.terminal_emulator, "Terminal")
         self.tabs.addTab(self.multi_send, "Multi Send")
         self.tabs.addTab(self.auto_response, "Auto Response")
@@ -93,7 +104,14 @@ class MainWindow(QMainWindow):
         self.tabs.addTab(self.toolbox,"Toolbox")
         self.rtu = Rtu(self)
         self.tabs.addTab(self.rtu,"Modbus RTU")
-        self.setCentralWidget(self.tabs)
+        self.tabs.tabBar().hide()
+        self.tabs.setObjectName("pages")
+        self.workspace = QScrollArea()
+        self.workspace.setFrameShape(QFrame.NoFrame)
+        self.workspace.setWidgetResizable(True)
+        self.workspace.setWidget(self.tabs)
+        self.setCentralWidget(self.workspace)
+        self.setMinimumSize(820, 560)
         self.connection_tabs = QTabWidget()
         self.connection_tabs.setTabsClosable(True)
         self.connection_tabs.tabCloseRequested.connect(self._remove_listener_at)
@@ -109,13 +127,24 @@ class MainWindow(QMainWindow):
         self.connection_stack.addWidget(self.empty_listeners_label)
         self.connection_stack.addWidget(self.connection_tabs)
         connection_content = QWidget()
+        connection_content.setObjectName("connections")
         connection_layout = QVBoxLayout(connection_content)
         connection_layout.setContentsMargins(6, 6, 6, 6)
         connection_layout.addWidget(self.add_port_button)
         connection_layout.addWidget(self.connection_stack, 1)
-        dock = QDockWidget("Connection", self); dock.setWidget(connection_content); dock.setObjectName("connectionDock")
-        dock.setMinimumWidth(210); dock.setMaximumWidth(280)
+        dock = self.connection_dock = QDockWidget("Connection", self)
+        dock.setObjectName("connectionDock")
+        scroll = QScrollArea()
+        scroll.setFrameShape(QFrame.NoFrame)
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(connection_content)
+        dock.setWidget(scroll)
+        dock.setMinimumWidth(245); dock.setMaximumWidth(267)
         self.addDockWidget(Qt.LeftDockWidgetArea, dock)
+        self.drawer = QScrollArea(self.workspace)
+        self.drawer.setObjectName("drawer")
+        self.drawer.setWidgetResizable(True)
+        self.drawer.hide()
         self.status_connection = QLabel("Disconnected")
         self.status_counts = QLabel("RX: 0 B  TX: 0 B")
         self.status_rates = QLabel("RX Rate: 0 B/s  TX Rate: 0 B/s")
@@ -131,6 +160,10 @@ class MainWindow(QMainWindow):
         self._plot_counters_timer = QTimer(self); self._plot_counters_timer.setInterval(250)
         self._plot_counters_timer.timeout.connect(self._update_protocol_counters)
         self._create_menu()
+        self.nav = Navigation(self)
+        self.was_maximized = False
+        self._compact_dock = False
+        QApplication.instance().styleHints().colorSchemeChanged.connect(self.system_theme_changed)
         self._connect_signals()
         self.tabs.currentChanged.connect(self._on_tab_changed)
         self.terminal.display_overflow.connect(self._monitor_display_overflow)
@@ -153,6 +186,58 @@ class MainWindow(QMainWindow):
         self.translator.language_changed.connect(self._language_changed)
         self._retranslate()
         self._system("Embedded Serial Studio ready.")
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        theme.native_frame(self)
+
+    def system_theme_changed(self, *_):
+        if self.settings.theme == "System":
+            theme.apply(self, "System")
+
+    def preferences(self):
+        dialog = Preferences(self)
+        dialog.exec()
+        dialog.deleteLater()
+
+    def close_drawer(self):
+        if self.drawer.widget() is not None:
+            self.connection_dock.widget().setWidget(self.drawer.takeWidget())
+            self.drawer.hide()
+
+    def toggle_connections(self):
+        if self.drawer.widget() is not None:
+            self.close_drawer()
+        elif self.width() < 1080:
+            self.drawer.setWidget(self.connection_dock.widget().takeWidget())
+            self.drawer.setFixedHeight(self.workspace.height())
+            self.drawer.setGeometry(0, 0, 282, self.workspace.height())
+            self.drawer.show()
+            self.drawer.raise_()
+        else:
+            self.connection_dock.setVisible(self.connection_dock.isHidden())
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if not hasattr(self, "_compact_dock"):
+            return
+        if self.width() >= 1080:
+            self.close_drawer()
+        elif self.drawer.isVisible():
+            self.drawer.setFixedHeight(self.workspace.height())
+        if self.width() < 1080 and not self.connection_dock.isHidden():
+            self._compact_dock = True
+            self.connection_dock.hide()
+        elif self.width() >= 1080 and self._compact_dock:
+            self._compact_dock = False
+            self.connection_dock.show()
+
+    def toggle_fullscreen(self):
+        if self.isFullScreen():
+            self.showMaximized() if self.was_maximized else self.showNormal()
+        else:
+            self.was_maximized = self.isMaximized()
+            self.showFullScreen()
 
     def _create_menu(self) -> None:
         self.file_menu = self.menuBar().addMenu("&File")
@@ -179,7 +264,12 @@ class MainWindow(QMainWindow):
         self.log_menu.addSeparator()
         self.log_menu.addAction("Open log folder", self._open_log_folder)
         self.log_menu.addAction("Log settings", lambda: log_options.configure(self))
-        self.settings_menu = self.menuBar().addMenu("&Settings"); self.language_menu = self.settings_menu.addMenu("Language")
+        self.settings_menu = self.menuBar().addMenu("&Settings")
+        self.settings_menu.addAction("Preferences", self.preferences).setShortcut("Ctrl+,")
+        self.settings_menu.addAction("Connection", self.toggle_connections)
+        self.settings_menu.addAction("Full screen (Ctrl+Shift+F)", self.toggle_fullscreen).setShortcut("Ctrl+Shift+F")
+        self.settings_menu.addSeparator()
+        self.language_menu = self.settings_menu.addMenu("Language")
         self.settings_menu.addAction("Monitor font…", self.terminal.choose_font)
         self.settings_menu.addAction("Reset monitor font", lambda: self.terminal.apply_font(""))
         self.english_action = QAction("English", self, checkable=True); self.chinese_action = QAction("简体中文", self, checkable=True)
@@ -361,6 +451,8 @@ class MainWindow(QMainWindow):
     def _on_tab_changed(self, index: int) -> None:
         """Keep expensive view work active only while its page is visible."""
         current = self.tabs.widget(index)
+        self.tabs.updateGeometry()
+        self.close_drawer()
         self.terminal.set_display_active(current is self.terminal)
         self.terminal_emulator.set_display_active(current is self.terminal_emulator)
         self.oscilloscope.set_view_active(current is self.oscilloscope)
@@ -1082,7 +1174,7 @@ class MainWindow(QMainWindow):
                 parts.append(self.translator.text("Low disk space"))
         self.storage_status.setText("   ".join(parts))
         self.storage_status.setToolTip(str(path) if active else "")
-        self.storage_status.setStyleSheet("color:#ed8796" if low else "")
+        self.storage_status.setStyleSheet("color:"+theme.tone("red") if low else "")
         rx_rate, tx_rate = self.rate_meter.update(self.counters.rx_bytes, self.counters.tx_bytes)
         self.status_rates.setText(self.translator.text("RX Rate: {rx}  TX Rate: {tx}", rx=self._format_rate(rx_rate), tx=self._format_rate(tx_rate)))
 
@@ -1096,6 +1188,8 @@ class MainWindow(QMainWindow):
         ))
         for index, key in enumerate(("Monitor", "Terminal", "Multi Send", "Auto Response", "Data Plot", "Protocol", "Frames", "Replay", "Toolbox")):
             self.tabs.setTabText(index, self.translator.text(key))
+        self.nav.refresh()
+        self.terminal.input.setPlaceholderText(self.translator.text("Enter text or hexadecimal bytes…"))
         self.oscilloscope.retranslate()
         self.inspector.refresh()
         self.replay.translate()
@@ -1265,6 +1359,7 @@ class MainWindow(QMainWindow):
         return self.settings
 
     def _apply_settings(self, settings: AppSettings) -> None:
+        theme.apply(self, settings.theme, force=True)
         self.terminal.apply_font(settings.monitor_font)
         self.logger.volume_limit = log_options.policy(settings)["size"]*1048576
         # Profiles replace the configured listener set. Stable slot IDs mean

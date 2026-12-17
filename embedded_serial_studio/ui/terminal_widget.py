@@ -8,6 +8,7 @@ from datetime import datetime
 import re
 from time import perf_counter
 
+from . import theme
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtGui import QColor, QFont, QTextCharFormat, QTextCursor, QTextDocument
 from PySide6.QtWidgets import (
@@ -95,18 +96,29 @@ class TerminalWidget(QWidget):
         self.clear_button.setToolTip(
             "Clear visible monitor content and queued monitor display data; saved file logs are preserved."
         )
-        toolbar = QGridLayout(); toolbar.setHorizontalSpacing(8); toolbar.setVerticalSpacing(4)
-        toolbar.addWidget(QLabel("View"), 0, 0); toolbar.addWidget(self.display_mode, 0, 1)
-        toolbar.addWidget(QLabel("RX"), 0, 2); toolbar.addWidget(self.rx_encoding, 0, 3)
-        toolbar.addWidget(QLabel("TX"), 1, 0); toolbar.addWidget(self.tx_encoding, 1, 1)
-        toolbar.addWidget(QLabel("Errors"), 1, 2); toolbar.addWidget(self.error_policy, 1, 3)
         self.font_button = QPushButton("Monitor font…")
         self.font_button.clicked.connect(self.choose_font)
-        toolbar.addWidget(self.font_button, 1, 5)
-        toolbar.addWidget(QLabel("Receive from"), 0, 4); toolbar.addWidget(self.input_source_combo, 0, 5)
-        toolbar.addWidget(self.timestamp_check, 2, 0); toolbar.addWidget(self.auto_scroll_check, 2, 1)
-        toolbar.addWidget(self.pause_check, 2, 2); toolbar.setColumnStretch(4, 1); toolbar.addWidget(self.clear_button, 2, 5)
-        filterbar = QHBoxLayout(); filterbar.addWidget(self.filter_edit); filterbar.addWidget(self.hide_edit); filterbar.addWidget(self.highlight_edit)
+        toolbar = QGridLayout()
+        toolbar.setHorizontalSpacing(9)
+        toolbar.setVerticalSpacing(6)
+        for col, (title, field) in enumerate((("Receive from", self.input_source_combo),
+                ("View", self.display_mode), ("RX", self.rx_encoding), ("Errors", self.error_policy))):
+            toolbar.addWidget(QLabel(title), 0, col*2)
+            toolbar.addWidget(field, 0, col*2+1)
+            toolbar.setColumnStretch(col*2+1, 2 if col == 0 else 1)
+        for combo in (self.input_source_combo, self.display_mode, self.rx_encoding, self.tx_encoding, self.error_policy):
+            combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            combo.setMinimumWidth(110)
+        filters = QHBoxLayout()
+        for field in (self.filter_edit, self.hide_edit, self.highlight_edit):
+            filters.addWidget(field)
+        tools = QHBoxLayout()
+        for option in (self.timestamp_check, self.auto_scroll_check, self.pause_check):
+            tools.addWidget(option)
+            tools.addSpacing(8)
+        tools.addStretch()
+        tools.addWidget(self.font_button)
+        tools.addWidget(self.clear_button)
         self.output = QPlainTextEdit(); self.output.setReadOnly(True)
         self.apply_font("")
         self.output.document().setMaximumBlockCount(self.MAX_HISTORY_BLOCKS)
@@ -114,15 +126,44 @@ class TerminalWidget(QWidget):
         self.input = SendEdit(); self.input.setMaximumHeight(100); self.input.setPlaceholderText("Enter text or hexadecimal bytes…")
         self.send_target_combo = QComboBox()
         self.hex_check = QCheckBox("HEX Send")
-        self.hex_hint = QLabel("")
+        self.hex_hint = QLabel("", self)
+        self.hex_hint.hide()
         self.ending_combo = QComboBox(); self.ending_combo.addItems(["No Ending", "CR", "LF", "CRLF"]); self.ending_combo.setCurrentText("CRLF")
         self.send_button = QPushButton("Send  Ctrl+Enter")
         self.timed_check = QCheckBox("Timed Send")
         self.interval_spin = QSpinBox(); self.interval_spin.setRange(10, 3_600_000); self.interval_spin.setValue(1000); self.interval_spin.setSuffix(" ms")
-        sendbar = QHBoxLayout(); sendbar.addWidget(self.hex_check); sendbar.addWidget(self.hex_hint)
-        sendbar.addWidget(QLabel("Send to")); sendbar.addWidget(self.send_target_combo); sendbar.addWidget(self.ending_combo)
-        sendbar.addWidget(self.timed_check); sendbar.addWidget(self.interval_spin); sendbar.addStretch(); sendbar.addWidget(self.send_button)
-        layout = QVBoxLayout(self); layout.addLayout(toolbar); layout.addLayout(filterbar); layout.addWidget(self.output, 1); layout.addWidget(self.input); layout.addLayout(sendbar)
+        self.send_button.setProperty("accent", True)
+        self.send_button.setObjectName("send")
+        self.input.setObjectName("composer")
+        self.output.setObjectName("monitor")
+        self.input.setMinimumHeight(52)
+        self.input.setMaximumHeight(80)
+        self.send_target_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.send_target_combo.setMinimumWidth(110)
+        self.ending_combo.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.ending_combo.setMinimumWidth(109)
+        self.tx_encoding.setMinimumWidth(113)
+        self.interval_spin.setFixedSize(129, 31)
+        self.send_button.setMinimumWidth(127)
+        self.send_button.setFixedHeight(66)
+        self.input.setFixedHeight(66)
+        composer = QHBoxLayout()
+        composer.addWidget(self.input, 1)
+        composer.addWidget(self.send_button)
+        sendbar = QHBoxLayout()
+        for item in (QLabel("Send to"), self.send_target_combo, QLabel("TX"), self.tx_encoding,
+                     self.ending_combo, self.hex_check, self.timed_check, self.interval_spin):
+            sendbar.addWidget(item, 1 if item is self.send_target_combo else 0)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(13, 12, 13, 10)
+        layout.setSpacing(8)
+        layout.addLayout(toolbar)
+        layout.addLayout(filters)
+        layout.addLayout(tools)
+        layout.addWidget(self.output, 1)
+        layout.addLayout(sendbar)
+        layout.addLayout(composer)
         self._queue: deque[SerialMessage] = deque()
         self._render_queue: deque[_RenderRun] = deque()
         self._render_queue_chars = 0
@@ -155,6 +196,18 @@ class TerminalWidget(QWidget):
         self._source_documents = OrderedDict([(self.ALL_PORTS, initial_document)])
         self._source_offsets = {self.ALL_PORTS: 0}
         self._search_dialog: SearchDialog | None = None
+
+    @staticmethod
+    def _traffic_color(direction):
+        return theme.tone({MessageDirection.RX:"accent", MessageDirection.TX:"blue",
+                           MessageDirection.SYSTEM:"muted", MessageDirection.ERROR:"red"}[direction])
+
+    def refresh_colors(self):
+        self._render_formats.clear()
+        colors = {theme.ROLES[key][not theme.dark()]: theme.tone(key)
+                  for key in ("accent", "blue", "muted", "red")}
+        for doc in self._source_documents.values():
+            theme.recolor(doc, colors)
 
     def apply_font(self, saved):
         font = QFont()
@@ -358,10 +411,7 @@ class TerminalWidget(QWidget):
         key = (direction, highlighted)
         char_format = self._render_formats.get(key)
         if char_format is None:
-            color = {
-                MessageDirection.RX: "#8bd5ca", MessageDirection.TX: "#8aadf4",
-                MessageDirection.SYSTEM: "#f5a97f", MessageDirection.ERROR: "#ed8796",
-            }[direction]
+            color = self._traffic_color(direction)
             char_format = QTextCharFormat()
             char_format.setForeground(QColor("#181926" if highlighted else color))
             if highlighted:
@@ -403,8 +453,7 @@ class TerminalWidget(QWidget):
 
     def _insert_formatted(self, cursor: QTextCursor, text: str, direction: MessageDirection) -> None:
         text = text.replace("\r\n", "\n").replace("\r", "\n")
-        color = {MessageDirection.RX: "#8bd5ca", MessageDirection.TX: "#8aadf4",
-                 MessageDirection.SYSTEM: "#f5a97f", MessageDirection.ERROR: "#ed8796"}[direction]
+        color = self._traffic_color(direction)
         base_format = QTextCharFormat(); base_format.setForeground(QColor(color))
         pattern = self._highlight_pattern
         position = 0
@@ -509,6 +558,8 @@ class TerminalWidget(QWidget):
         source = "Raw HEX bytes; line ending ignored" if enabled else ""
         translator = getattr(self.window(), "translator", None)
         self.hex_hint.setText(translator.text(source) if translator and source else source)
+        self.hex_check.setToolTip(self.hex_hint.text())
+        self.ending_combo.setToolTip(self.hex_hint.text())
 
     def stop_timed_send(self) -> None:
         self.timed_check.setChecked(False)

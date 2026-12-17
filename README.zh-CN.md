@@ -16,6 +16,15 @@
 
 *截图来自 v0.9.0 实际界面，使用模拟串口数据。第 5 帧校验失败，后续两帧成功解析。*
 
+## 1.0.0 预览版 1
+
+点击右上角齿轮或 **设置 → 偏好设置**（Ctrl+,），可以预览浅色、深色和跟随系统三种模式。默认跟随 Windows，取消可恢复原先的字体和主题。按 Ctrl+Shift+F 切换全屏。小窗口下可点击 ESS 标识旁的侧栏图标展开连接面板。
+
+首次启动沿用 0.9 的配置，预览版独立保存到 `%USERPROFILE%\.embedded_serial_studio\settings-1.0-preview.json`。下方旧版章节的截图保留 0.9 界面。
+
+![浅色监视器与模拟收发](docs/preview-light.png)
+![深色监视器与模拟收发](docs/preview-dark.png)
+
 ## 0.9.7 规则编辑与显示设置
 
 选中自动应答列表中的一行，即可在下方编辑匹配、响应、编码与时间参数。宽窗口下编辑区自动移到右侧。文本框按回车或移开焦点后生效。
@@ -164,7 +173,7 @@ python main.py --self-test
 .\build.ps1
 ```
 
-构建产物位于 `dist\v0.9.8\EmbeddedSerialStudio\`。`--self-test` 使用临时配置启动窗口并解析一帧示例数据。
+构建产物位于 `dist\v1.0.0-preview.1\EmbeddedSerialStudio\`。`--self-test` 使用临时配置启动窗口并解析一帧示例数据。
 
 **[v0.9.0 验证记录](https://github.com/ShizukuWhite/embedded-serial-studio/releases/tag/v0.9.0)**　218 项自动化测试通过。按 921600 波特、8N1 等效速率模拟输入 10 秒，共 115,200 个 8 字节帧，协议帧页面全部解析，JSONL 回读的 921,600 字节与输入逐字节一致。模拟数据未经过 USB 转串口硬件，多设备实物热插拔和长时间吞吐仍待验证。
 

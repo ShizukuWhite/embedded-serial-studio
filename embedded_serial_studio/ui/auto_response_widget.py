@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from . import theme
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtGui import QColor
 from dataclasses import replace
@@ -296,7 +297,7 @@ class AutoResponseWidget(QWidget):
             translator = getattr(self.window(), "translator", None)
             item.setText(translator.text(status) if translator else status)
             item.setToolTip(item.text())
-            item.setForeground(QColor("#a6da95" if valid else "#ed8796"))
+            theme.foreground(item, "green" if valid else "red")
 
     def update_counts(self, rules: list[AutoResponseRule]) -> None:
         for row, (rule, entry) in enumerate(zip(rules, self.entries)):

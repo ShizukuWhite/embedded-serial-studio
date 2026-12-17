@@ -8,6 +8,7 @@ from time import perf_counter
 
 import numpy as np
 import pyqtgraph as pg
+from . import theme
 from PySide6.QtCore import Qt, QTimer, Signal
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout, QGridLayout,
@@ -23,7 +24,7 @@ from embedded_serial_studio.protocol import (
 )
 
 
-COLORS = ("#8aadf4", "#ed8796", "#a6da95", "#eed49f", "#c6a0f6", "#8bd5ca", "#f5a97f", "#91d7e3")
+COLORS = ("#8aadf4", "#ed8796", "#a6da95", "#eed49f", "#c6a0f6", "@accent", "#f5a97f", "#91d7e3")
 
 
 class OscilloscopeWidget(QWidget):
@@ -119,7 +120,7 @@ class OscilloscopeWidget(QWidget):
         self.advanced_toggle.toggled.connect(self.advanced_panel.setVisible)
         self.time_note = QLabel("Time axis is estimated from sample rate, not arrival time. This is not an electrical oscilloscope.")
         self.time_note.setWordWrap(True)
-        self.time_note.setStyleSheet("QLabel { color: #a5adcb; }")
+        theme.local(self.time_note, "QLabel { color: @muted; }")
         controls = QVBoxLayout(); controls.setSpacing(6)
         controls.addWidget(acquisition_box); controls.addWidget(self.advanced_toggle, 0, Qt.AlignLeft)
         controls.addWidget(self.advanced_panel); controls.addWidget(self.time_note)
@@ -133,7 +134,7 @@ class OscilloscopeWidget(QWidget):
         self.empty_label = QLabel("Waiting for serial data…")
         self.empty_label.setAlignment(Qt.AlignCenter); self.empty_label.setWordWrap(True)
         self.empty_label.setAttribute(Qt.WA_TransparentForMouseEvents)
-        self.empty_label.setStyleSheet("QLabel { color: #a5adcb; font-size: 15px; padding: 24px; background: transparent; }")
+        theme.local(self.empty_label, "QLabel { color: @muted; font-size: 15px; padding: 24px; background: transparent; }")
         plot_container = QWidget(); plot_stack = QStackedLayout(plot_container); plot_stack.setStackingMode(QStackedLayout.StackAll)
         plot_stack.addWidget(self.plot); plot_stack.addWidget(self.empty_label)
         plot_stack.setCurrentWidget(self.empty_label)
@@ -145,7 +146,7 @@ class OscilloscopeWidget(QWidget):
         splitter.setStretchFactor(0, 1); splitter.setSizes([850, 210])
 
         self.status_label = QLabel("Waiting for serial data…")
-        self.status_label.setStyleSheet("QLabel { color: #a5adcb; padding: 2px 4px; }")
+        theme.local(self.status_label, "QLabel { color: @muted; padding: 2px 4px; }")
         layout = QVBoxLayout(self); layout.addLayout(actions); layout.addLayout(controls); layout.addWidget(splitter, 1); layout.addWidget(self.status_label)
 
         self._curves: dict[str, pg.PlotDataItem] = {}
@@ -169,6 +170,22 @@ class OscilloscopeWidget(QWidget):
         self.fit_button.clicked.connect(self.fit_waveform)
         self.clear_button.clicked.connect(self.clear); self.export_button.clicked.connect(self.export_csv)
         self.start_check.toggled.connect(self._acquisition_toggled)
+
+    def refresh_colors(self):
+        self.plot.setBackground(theme.tone("input"))
+        for side in ("left", "bottom"):
+            axis = self.plot.getAxis(side)
+            axis.setTextPen(theme.tone("muted"))
+            axis.setPen(theme.tone("soft"))
+        self.zero_line.setPen(pg.mkPen(theme.tone("muted"), width=1, style=Qt.DashLine))
+        for index, curve in enumerate(self._curves.values()):
+            curve.setPen(pg.mkPen(self.channel_color(index), width=1.8))
+
+    @staticmethod
+    def channel_color(index):
+        colors = COLORS if theme.dark() else ("#1954ad", "#bd344f", "#087652", "#915718",
+                                              "#7544ae", "#017282", "#b1420b", "#1b5d76")
+        return colors[index % len(colors)]
 
     def set_input_sources(self, choices: list[tuple[str, int]]) -> None:
         selected = self.input_source_combo.currentData()
@@ -459,7 +476,7 @@ class OscilloscopeWidget(QWidget):
 
     def _ensure_channel(self, name: str, index: int) -> None:
         if name in self._curves: return
-        color = COLORS[index % len(COLORS)]
+        color = self.channel_color(index)
         self._curves[name] = self.plot.plot(pen=pg.mkPen(color, width=1.8), name=name)
         box = QGroupBox(name); form = QFormLayout(box); form.setFieldGrowthPolicy(QFormLayout.AllNonFixedFieldsGrow)
         enabled = QCheckBox(); enabled.setChecked(True); rename = QLineEdit(name); stats = QLabel("No samples")

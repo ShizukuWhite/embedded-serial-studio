@@ -171,6 +171,13 @@ ZH.update({
     "Separate values with spaces, e.g. 123 0x7B. The count follows the values.": "写多个寄存器。用空格分隔多个值，例如 123 0x7B。数量按输入自动计算。",
 })
 
+ZH.update({
+    "Preferences":"偏好设置", "Appearance":"外观与显示", "Light":"浅色", "Dark":"深色",
+    "System":"跟随系统", "Save changes":"保存更改", "Reset font":"重置字体", "Cancel":"取消",
+    "Full screen (Ctrl+Shift+F)":"全屏切换 (Ctrl+Shift+F)",
+    "Enter text or hexadecimal bytes…":"输入文本或十六进制数据…"
+})
+
 class Translator(QObject):
     language_changed = Signal(str)
 

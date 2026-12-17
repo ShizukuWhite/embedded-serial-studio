@@ -1,3 +1,3 @@
 APP_NAME = "Embedded Serial Studio"
-APP_VERSION = "0.9.8"
+APP_VERSION = "1.0.0-preview.1"
 ORGANIZATION = "EmbeddedSerialStudio"

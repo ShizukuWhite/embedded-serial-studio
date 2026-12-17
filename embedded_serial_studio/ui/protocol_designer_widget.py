@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from . import theme
 from PySide6.QtCore import Signal
 from PySide6.QtGui import QColor
 from .table_editors import fit_editors
@@ -71,10 +72,10 @@ class ProtocolDesignerWidget(QWidget):
         try:
             config = self.config(); config.validate()
             translator = getattr(self.window(), "translator", None); source = "Valid — payload {size} bytes"
-            self.status.setText(translator.text(source, size=config.payload_size) if translator else source.format(size=config.payload_size)); self.status.setStyleSheet("color:#a6da95")
+            self.status.setText(translator.text(source, size=config.payload_size) if translator else source.format(size=config.payload_size)); theme.local(self.status, "color:@green")
             self.configuration_changed.emit(config); return True
         except ValueError as exc:
-            self.status.setText(str(exc)); self.status.setStyleSheet("color:#ed8796"); return False
+            self.status.setText(str(exc)); theme.local(self.status, "color:@red"); return False
 
     def remove_selected(self) -> None:
         for row in sorted({index.row() for index in self.fields.selectedIndexes()}, reverse=True): self.fields.removeRow(row)

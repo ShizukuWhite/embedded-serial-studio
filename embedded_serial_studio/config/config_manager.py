@@ -32,7 +32,8 @@ class AppSettings:
     timestamp: bool = True
     auto_scroll: bool = True
     log_enabled: bool = True
-    theme: str = "Dark"
+    theme: str = "System"
+    appearance_version: int = 1
     timed_interval_ms: int = 1000
     send_history: list[str] = field(default_factory=list)
     multi_send: list[MultiSendCommand] = field(default_factory=list)
@@ -172,14 +173,19 @@ class AppSettings:
         ):
             if name in data:
                 setattr(result, name, data[name])
+        if data.get("appearance_version") != 1 or result.theme not in ("Light", "Dark", "System"):
+            result.theme = "System"
         return result
 
 
 class ConfigManager:
     def __init__(self, config_dir: Path | None = None) -> None:
         self.config_dir = config_dir or Path.home() / ".embedded_serial_studio"
-        self.path = self.config_dir / ("settings.json" if config_dir else "settings-0.9.json")
+        self.path = self.config_dir / ("settings.json" if config_dir else "settings-1.0-preview.json")
         self.legacy = self.config_dir / "settings.json"
+        previous = self.config_dir / "settings-0.9.json"
+        if not config_dir and previous.exists():
+            self.legacy = previous
 
     def load(self) -> AppSettings:
         path = self.path if self.path.exists() else self.legacy

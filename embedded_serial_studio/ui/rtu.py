@@ -2,6 +2,7 @@
 from time import monotonic
 import struct
 import re
+from . import theme
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import (QWidget,QVBoxLayout,QHBoxLayout,QGridLayout,QLabel,QLineEdit,QSpinBox,
     QPushButton,QComboBox,QMessageBox,QTableWidget,QTableWidgetItem,QHeaderView,QAbstractItemView)
@@ -37,7 +38,7 @@ class Rtu(QWidget):
             return b
         guide = QLabel("Select a port and function, then enter the zero-based address from the device manual. TX includes CRC. Try Simulate read without a device.")
         guide.setWordWrap(True)
-        guide.setStyleSheet("color:#a7caff; background:#212b40; padding:9px; border-radius:6px")
+        theme.local(guide, "color:@blue; background:@info; padding:9px; border-radius:6px")
         layout.addWidget(guide)
         self.target=QComboBox()
         self.target.setMinimumWidth(175)
@@ -51,7 +52,7 @@ class Rtu(QWidget):
             self.fn.addItem(name,code)
         self.words_hint = QLabel()
         self.words_hint.setWordWrap(True)
-        self.words_hint.setStyleSheet("color:#aebdd7")
+        theme.local(self.words_hint, "color:@muted")
         self.unit=number(1,247,1)
         self.address=number(0,65535,0)
         self.count=number(1,125,2)

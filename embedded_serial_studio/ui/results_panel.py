@@ -1,4 +1,5 @@
 """Individually selectable byte representations and checksum results."""
+from . import theme
 from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QColor, QPainter, QPen
 from PySide6.QtWidgets import (
@@ -23,15 +24,15 @@ class CopyButton(QToolButton):
         active = self.underMouse() or self.hasFocus()
         if active:
             painter.setPen(Qt.NoPen)
-            painter.setBrush(QColor('#293853'))
+            painter.setBrush(QColor(theme.tone('hover')))
             painter.drawRoundedRect(self.rect(), 5, 5)
         if self.feedback.isActive():
-            painter.setPen(QPen(QColor('#63e5ca'), 2))
+            painter.setPen(QPen(QColor(theme.tone('accent')), 2))
             painter.drawLine(6, 13, 11, 18)
             painter.drawLine(11, 18, 20, 8)
         else:
-            painter.setPen(QPen(QColor('#dceaff' if active else '#899bb8'), 1.4))
-            painter.setBrush(QColor('#293853' if active else '#151a27'))
+            painter.setPen(QPen(QColor(theme.tone('text') if active else theme.tone('muted')), 1.4))
+            painter.setBrush(QColor(theme.tone('hover') if active else theme.tone('input')))
             painter.drawRoundedRect(10, 6, 10, 11, 2, 2)
             painter.drawRoundedRect(6, 10, 10, 11, 2, 2)
 
@@ -40,11 +41,11 @@ class ResultCard(QFrame):
     def __init__(self, name, accent=None):
         super().__init__()
         self.setObjectName('resultCard')
-        self.setStyleSheet("""
-            QFrame#resultCard {background:#151a27; border:1px solid #343f56; border-radius:8px}
-            QLabel {color:#aabbd6; background:transparent; font: 10pt 'Segoe UI'}
+        theme.local(self, """
+            QFrame#resultCard {background:@surface; border:1px solid @line; border-radius:8px}
+            QLabel {color:@muted; background:transparent; font: 10pt 'Segoe UI'}
             QLineEdit, QPlainTextEdit {background:transparent; border:none; padding:0;
-                                       color:#e3ecff; font:11pt Consolas}
+                                       color:@text; font:11pt Consolas}
         """)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(10, 5, 6, 5)
@@ -60,7 +61,7 @@ class ResultCard(QFrame):
         if accent:
             row.addWidget(label, 1)
             row.addWidget(self.button)
-            self.field.setStyleSheet(f"color:{accent}; font:bold 15pt Consolas")
+            theme.local(self.field, f"color:{accent}; font:bold 15pt Consolas")
             layout.addWidget(self.field)
         else:
             label.setMinimumWidth(58)
@@ -116,14 +117,14 @@ class ResultsPanel(QScrollArea):
             for name in names:
                 accent = None
                 if name in ('Sum8', 'XOR8'):
-                    accent = '#a7caff'
+                    accent = '@blue'
                 elif name.startswith('CRC'):
-                    accent = '#67e3cc'
+                    accent = '@accent'
                 card = ResultCard(name, accent)
                 self.cards[name] = card
                 row.addWidget(card, 1)
         self.message = QLineEdit(readOnly=True)
-        self.message.setStyleSheet('color:#ffbf9e; padding:8px')
+        theme.local(self.message, 'color:@amber; padding:8px')
         layout.addWidget(self.message)
         self.clear()
 
