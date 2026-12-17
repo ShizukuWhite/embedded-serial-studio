@@ -1,8 +1,8 @@
 """Workspace navigation with original line icons."""
-from PySide6.QtCore import Qt, QSize, QByteArray
+from PySide6.QtCore import Qt, QSize, QByteArray, QEvent
 from PySide6.QtGui import QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
-from PySide6.QtWidgets import QFrame, QHBoxLayout, QSizePolicy, QToolButton, QToolBar
+from PySide6.QtWidgets import QApplication, QLabel, QFrame, QHBoxLayout, QSizePolicy, QToolButton, QToolBar
 from .theme import tone
 
 PATHS = (
@@ -33,6 +33,47 @@ def icon(path, color):
     return QIcon(pix)
 
 
+PAGE_KEYS = ("monitor", "terminal", "multi_send", "auto_response", "plot",
+             "protocol", "frames", "replay", "toolbox", "modbus_rtu")
+
+
+class PageButton(QToolButton):
+    """Keep ordinary clicks intact until the pointer crosses the drag threshold."""
+    def __init__(self, nav):
+        super().__init__(nav)
+        self.nav = nav
+        self.origin = None
+        self.cancelled = False
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.LeftButton:
+            self.cancelled = False
+            self.origin = event.position().toPoint()
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event):
+        if self.cancelled:
+            return
+        if self.origin is not None and event.buttons() & Qt.LeftButton:
+            pos = event.position().toPoint()
+            if self.nav.dragged is self or abs(pos.x() - self.origin.x()) >= QApplication.startDragDistance():
+                self.setDown(False)
+                self.nav.preview(self, self.mapTo(self.nav, pos))
+                return
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if event.button() == Qt.LeftButton:
+            if self.cancelled:
+                self.cancelled = False
+                return
+            if self.nav.dragged is self:
+                self.nav.finish(self.mapTo(self.nav, event.position().toPoint()))
+                return
+            self.origin = None
+        super().mouseReleaseEvent(event)
+
+
 class Navigation(QFrame):
     def __init__(self, window):
         super().__init__()
@@ -51,9 +92,16 @@ class Navigation(QFrame):
         row.setContentsMargins(8, 0, 8, 1)
         row.setSpacing(2)
         self.buttons = []
+        self.order = list(PAGE_KEYS)
+        self.dragged = None
+        self.ghost = QLabel(self)
+        self.indicator = QFrame(self)
+        for overlay in (self.ghost, self.indicator):
+            overlay.setAttribute(Qt.WA_TransparentForMouseEvents)
+            overlay.hide()
 
         def button(width=0):
-            b = QToolButton()
+            b = QToolButton() if width else PageButton(self)
             b.setProperty("nav", True)
             b.setIconSize(QSize(20, 20))
             b.setCursor(Qt.PointingHandCursor)
@@ -84,6 +132,78 @@ class Navigation(QFrame):
         window.tabs.currentChanged.connect(self.select)
         self.refresh()
 
+    def restore_order(self, saved):
+        self.finish()
+        keys = saved if isinstance(saved, list) else []
+        self.order = list(dict.fromkeys([key for key in keys if key in PAGE_KEYS] + list(PAGE_KEYS)))
+        layout = self.layout()
+        for i, key in enumerate(self.order):
+            button = self.buttons[PAGE_KEYS.index(key)]
+            layout.removeWidget(button)
+            layout.insertWidget(i + 2, button, 1)
+        layout.activate()
+        self.fit()
+
+    def destination(self, pos):
+        if not self.rect().adjusted(0, -12, 0, 12).contains(pos):
+            return None
+        buttons = [self.buttons[PAGE_KEYS.index(key)] for key in self.order]
+        if pos.x() < buttons[0].x() or pos.x() > buttons[-1].geometry().right():
+            return None
+        return min(range(len(buttons)), key=lambda i: abs(buttons[i].geometry().center().x() - pos.x()))
+
+    def preview(self, button, pos):
+        if self.dragged is None:
+            self.dragged = button
+            self.ghost.setStyleSheet("background:" + tone("surface") + ";border-radius:5px")
+            self.ghost.setPixmap(button.grab())
+            self.ghost.resize(button.size())
+            self.ghost.show()
+            self.ghost.raise_()
+            button.setCursor(Qt.ClosedHandCursor)
+            QApplication.instance().installEventFilter(self)
+        index = self.destination(pos)
+        self.ghost.move(max(0, min(self.width() - button.width(), pos.x() - button.origin.x())), 0)
+        self.indicator.hide()
+        if index is not None:
+            target = self.buttons[PAGE_KEYS.index(self.order[index])]
+            if target is not button:
+                x = target.geometry().left() - 2 if target.x() < button.x() else target.geometry().right()
+                self.indicator.setGeometry(x, 6, 3, self.height() - 12)
+                self.indicator.setStyleSheet("background:" + tone("accent"))
+                self.indicator.show()
+                self.indicator.raise_()
+
+    def eventFilter(self, obj, event):
+        if self.dragged is not None:
+            if event.type() == QEvent.KeyPress and event.key() == Qt.Key_Escape:
+                self.finish()
+                return True
+            if event.type() == QEvent.ApplicationDeactivate:
+                self.finish()
+        return super().eventFilter(obj, event)
+
+    def finish(self, pos=None):
+        button = self.dragged
+        if button is None:
+            return
+        QApplication.instance().removeEventFilter(self)
+        self.dragged = None
+        button.cancelled = pos is None
+        button.origin = None
+        button.setDown(False)
+        button.setCursor(Qt.PointingHandCursor)
+        self.ghost.hide()
+        self.indicator.hide()
+        if pos is not None:
+            index = self.destination(pos)
+            if index is not None:
+                key = PAGE_KEYS[self.buttons.index(button)]
+                order = self.order.copy()
+                order.remove(key)
+                order.insert(index, key)
+                self.restore_order(order)
+
     def select(self, index):
         for i, b in enumerate(self.buttons):
             b.setChecked(i == index)
@@ -105,6 +225,7 @@ class Navigation(QFrame):
         self.fit()
 
     def resizeEvent(self, event):
+        self.finish()
         super().resizeEvent(event)
         self.fit()
 

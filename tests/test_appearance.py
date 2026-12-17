@@ -4,8 +4,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont, QFontDatabase
+from PySide6.QtCore import Qt, QPoint, QPointF
+from PySide6.QtTest import QTest
+from PySide6.QtGui import QFont, QFontDatabase, QWheelEvent
 from embedded_serial_studio.app.application import application_font
 from PySide6.QtWidgets import QApplication
 
@@ -109,3 +110,74 @@ class AppearanceTests(unittest.TestCase):
                                 t.rx_encoding, t.error_policy), (t.filter_edit, t.hide_edit, t.highlight_edit)):
                     centers = [item.geometry().center().y() for item in widgets]
                     self.assertLessEqual(max(centers) - min(centers), 1)
+
+    def drag(self, source, target, cancel=False):
+        nav = self.window.nav
+        button = nav.buttons[source]
+        dest = button.mapFrom(nav, nav.buttons[target].geometry().center())
+        QTest.mousePress(button, Qt.LeftButton, pos=button.rect().center())
+        QTest.mouseMove(button, dest, 10)
+        self.assertTrue(nav.indicator.isVisible())
+        if cancel:
+            QTest.keyClick(button, Qt.Key_Escape)
+        QTest.mouseRelease(button, Qt.LeftButton, pos=dest)
+        self.app.processEvents()
+        self.assertFalse(nav.ghost.isVisible())
+
+    def test_reorder_keeps_active_page_and_icons(self):
+        w = self.window
+        nav = w.nav
+        self.drag(8, 1)
+        self.assertIs(w.tabs.currentWidget(), w.terminal)
+        self.assertEqual(nav.order[1], "toolbox")
+        self.assertLess(nav.buttons[8].x(), nav.buttons[1].x())
+        nav.buttons[8].click()
+        self.assertIs(w.tabs.currentWidget(), w.toolbox)
+        w.translator.set_language("zh_CN")
+        self.assertEqual(nav.buttons[8].text(), "工具箱")
+        self.config.save(w._collect_settings())
+        self.assertEqual(self.config.load().navigation_order, nav.order)
+        self.drag(8, 9)
+        self.assertEqual(nav.order[-1], "toolbox")
+        self.assertIs(w.tabs.currentWidget(), w.toolbox)
+
+    def test_cancel_reset_and_unknown_keys(self):
+        nav = self.window.nav
+        initial = nav.order.copy()
+        self.drag(1, 5, cancel=True)
+        self.assertEqual(nav.order, initial)
+        self.assertEqual(self.window.tabs.currentIndex(), 0)
+        nav.restore_order(["plot", "other", "plot"])
+        self.assertEqual(nav.order[0], "plot")
+        self.assertEqual(len(nav.order), len(initial))
+        nav.restore_order([])
+        self.assertEqual(nav.order, initial)
+
+    def test_monitor_ctrl_wheel(self):
+        w = self.window
+        output = w.terminal.output
+        output.setPlainText("RX 00 01 02 03\n" * 200)
+        self.app.processEvents()
+        output.verticalScrollBar().setValue(0)
+
+        def wheel(dy, modifiers=Qt.ControlModifier):
+            event = QWheelEvent(QPointF(20, 20), QPointF(20, 20), QPoint(), QPoint(0, dy),
+                                Qt.NoButton, modifiers, Qt.NoScrollPhase, False)
+            self.app.sendEvent(output.viewport(), event)
+            self.app.processEvents()
+
+        wheel(-120, Qt.NoModifier)
+        self.assertGreater(output.verticalScrollBar().value(), 0)
+        self.assertEqual(output.font().pointSize(), 12)
+        before = output.cursorRect().height()
+        wheel(60)
+        wheel(60)
+        wheel(240)
+        self.assertEqual(output.font().pointSize(), 15)
+        self.assertGreater(output.cursorRect().height(), before)
+        theme.apply(w, "Dark" if not theme.dark() else "Light")
+        self.assertEqual(output.document().defaultFont().pointSize(), 15)
+        wheel(-120)
+        self.assertEqual(output.font().pointSize(), 14)
+        self.assertEqual(w.tabs.currentIndex(), 0)
+        self.assertEqual(w._collect_settings().monitor_font, w.terminal.monitor_font)

@@ -172,6 +172,7 @@ ZH.update({
 })
 
 ZH.update({
+    "Reset navigation order":"恢复默认导航顺序",
     "Preferences":"偏好设置", "Appearance":"外观与显示", "Light":"浅色", "Dark":"深色",
     "System":"跟随系统", "Save changes":"保存更改", "Reset font":"重置字体", "Cancel":"取消",
     "Full screen (Ctrl+Shift+F)":"全屏切换 (Ctrl+Shift+F)",

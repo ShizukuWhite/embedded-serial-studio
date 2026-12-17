@@ -55,7 +55,7 @@ class WorkspaceTabs(QTabWidget):
 class MainWindow(QMainWindow):
     def __init__(self, config_manager: ConfigManager | None = None) -> None:
         super().__init__()
-        self.setWindowTitle("Embedded Serial Studio   ·   1.0.0-preview.1")
+        self.setWindowTitle("Embedded Serial Studio   ·   1.0.0-preview.2")
         self.resize(1220, 790)
         self.config_manager = config_manager or ConfigManager()
         self.settings = self.config_manager.load()
@@ -266,6 +266,7 @@ class MainWindow(QMainWindow):
         self.log_menu.addAction("Log settings", lambda: log_options.configure(self))
         self.settings_menu = self.menuBar().addMenu("&Settings")
         self.settings_menu.addAction("Preferences", self.preferences).setShortcut("Ctrl+,")
+        self.settings_menu.addAction("Reset navigation order", lambda: self.nav.restore_order([]))
         self.settings_menu.addAction("Connection", self.toggle_connections)
         self.settings_menu.addAction("Full screen (Ctrl+Shift+F)", self.toggle_fullscreen).setShortcut("Ctrl+Shift+F")
         self.settings_menu.addSeparator()
@@ -1282,6 +1283,7 @@ class MainWindow(QMainWindow):
             except ValueError as exc: self._error(str(exc))
 
     def _collect_settings(self) -> AppSettings:
+        self.settings.navigation_order = self.nav.order.copy()
         self.settings.monitor_font = self.terminal.monitor_font
         listener_specs = []
         seen_ports: set[str] = set()
@@ -1359,6 +1361,7 @@ class MainWindow(QMainWindow):
         return self.settings
 
     def _apply_settings(self, settings: AppSettings) -> None:
+        self.nav.restore_order(settings.navigation_order)
         theme.apply(self, settings.theme, force=True)
         self.terminal.apply_font(settings.monitor_font)
         self.logger.volume_limit = log_options.policy(settings)["size"]*1048576

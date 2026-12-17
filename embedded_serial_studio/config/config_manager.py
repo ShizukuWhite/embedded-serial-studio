@@ -34,6 +34,7 @@ class AppSettings:
     log_enabled: bool = True
     theme: str = "System"
     appearance_version: int = 1
+    navigation_order: list[str] = field(default_factory=list)
     timed_interval_ms: int = 1000
     send_history: list[str] = field(default_factory=list)
     multi_send: list[MultiSendCommand] = field(default_factory=list)
@@ -173,6 +174,9 @@ class AppSettings:
         ):
             if name in data:
                 setattr(result, name, data[name])
+        order = data.get("navigation_order")
+        if isinstance(order, list):
+            result.navigation_order = [key for key in order if isinstance(key, str)]
         if data.get("appearance_version") != 1 or result.theme not in ("Light", "Dark", "System"):
             result.theme = "System"
         return result

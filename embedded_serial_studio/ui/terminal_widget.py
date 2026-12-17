@@ -21,6 +21,29 @@ from embedded_serial_studio.models import MessageDirection, SerialMessage
 from .smart_auto_scroll import SmartAutoScroll
 
 
+class MonitorOutput(QPlainTextEdit):
+    zoom_requested = Signal(int)
+
+    def __init__(self):
+        super().__init__()
+        self._angle = 0
+
+    def wheelEvent(self, event):
+        if not event.modifiers() & Qt.ControlModifier:
+            self._angle = 0
+            super().wheelEvent(event)
+            return
+        delta = event.angleDelta().y()
+        if not delta and event.pixelDelta().y():
+            delta = event.pixelDelta().y() * 3
+        self._angle += delta
+        steps = int(self._angle / 120)
+        if steps:
+            self._angle -= steps * 120
+            self.zoom_requested.emit(steps)
+        event.accept()
+
+
 class SendEdit(QPlainTextEdit):
     send_shortcut = Signal()
     history_previous = Signal()
@@ -119,7 +142,9 @@ class TerminalWidget(QWidget):
         tools.addStretch()
         tools.addWidget(self.font_button)
         tools.addWidget(self.clear_button)
-        self.output = QPlainTextEdit(); self.output.setReadOnly(True)
+        self.output = MonitorOutput()
+        self.output.setReadOnly(True)
+        self.output.zoom_requested.connect(self.zoom_monitor)
         self.apply_font("")
         self.output.document().setMaximumBlockCount(self.MAX_HISTORY_BLOCKS)
         self._max_history_chars = self.MAX_HISTORY_CHARS
@@ -219,6 +244,19 @@ class TerminalWidget(QWidget):
         self.output.document().setDefaultFont(font)
         for document in getattr(self, "_source_documents", {}).values():
             document.setDefaultFont(font)
+
+    def zoom_monitor(self, steps):
+        font = QFont()
+        font.fromString(self.monitor_font)
+        size = max(6, min(72, font.pointSizeF() + steps))
+        if size == font.pointSizeF():
+            return
+        scroll = self.output.verticalScrollBar()
+        at_end = scroll.value() == scroll.maximum()
+        font.setPointSizeF(size)
+        self.apply_font(font.toString())
+        if at_end and self.auto_scroll_check.isChecked():
+            self._scroll_follower.follow()
 
     def choose_font(self):
         accepted, font = QFontDialog.getFont(self.output.font(), self)

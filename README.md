@@ -16,7 +16,9 @@
 
 *The screenshots use simulated traffic in the v0.9.0 application. Frame 5 fails its checksum. Frames 6 and 7 decode successfully.*
 
-## 1.0.0 Preview 1
+## 1.0.0 Preview 2
+
+Use Ctrl + mouse wheel over the monitor to change the font size. Drag a workspace icon left or right to reorder it. Press Esc to cancel. The layout is saved on exit. Use **Settings → Reset navigation order** to restore the original sequence.
 
 Open **Settings → Preferences** (Ctrl+,) or the gear button to preview Light, Dark or System. The default follows Windows. Cancel restores the previous font and theme. Use Ctrl+Shift+F for full screen. On smaller windows the panel icon beside the ESS logo opens the connections drawer.
 
@@ -166,7 +168,7 @@ python main.py --self-test
 .\build.ps1
 ```
 
-The build script writes to `dist\v1.0.0-preview.1\EmbeddedSerialStudio\`. The smoke test decodes a generated frame in a temporary configuration.
+The build script writes to `dist\v1.0.0-preview.2\EmbeddedSerialStudio\`. The smoke test decodes a generated frame in a temporary configuration.
 
 **[v0.9.0 validation](https://github.com/ShizukuWhite/embedded-serial-studio/releases/tag/v0.9.0)** — 218 automated tests passed. A simulated 10-second input at the 921600-baud 8N1 equivalent delivered 115,200 eight-byte frames. The inspector decoded all frames and the JSONL capture matched all 921,600 bytes. This test bypassed the physical USB–serial adapter. Multi-device hot-plug and long-duration throughput remain unverified.
 
